@@ -4,10 +4,13 @@
   "version": "1.0.0",
   "private": true,
   "workspaces": [
-    "apps/mobile"
+    "apps/mobile",
+    "services/api",
+    "packages/shared"
   ],
   "scripts": {
     "dev:mobile": "npm run start --workspace=@bubilo/mobile",
+    "dev:api": "npm run dev --workspace=@bubilo/api",
     "android": "npm run android --workspace=@bubilo/mobile",
     "ios": "npm run ios --workspace=@bubilo/mobile",
     "web": "npm run web --workspace=@bubilo/mobile"

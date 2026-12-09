@@ -31,3 +31,13 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.swp
+# TypeScript build output
+dist/
+
+# Test output
+coverage/
+
+# Environment files
+.env
+.env.*
+!.env.example

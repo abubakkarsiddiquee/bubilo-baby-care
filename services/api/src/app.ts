@@ -1,0 +1,52 @@
+
+import cors from 'cors';
+import express, { type ErrorRequestHandler } from 'express';
+import helmet from 'helmet';
+
+import { env } from './config/env.js';
+import { healthRouter } from './routes/health.routes.js';
+
+export const app = express();
+
+app.disable('x-powered-by');
+
+app.use(helmet());
+
+app.use(
+  cors({
+    origin: env.CLIENT_ORIGIN,
+  }),
+);
+
+app.use(express.json({ limit: '1mb' }));
+
+app.use('/api/v1/health', healthRouter);
+
+// Handle unknown routes.
+app.use((_req, res) => {
+  res.status(404).json({
+    error: {
+      code: 'NOT_FOUND',
+      message: 'The requested resource was not found.',
+    },
+  });
+});
+
+// Central error handler.
+const errorHandler: ErrorRequestHandler = (
+  error,
+  _req,
+  res,
+  _next,
+) => {
+  console.error(error);
+
+  res.status(500).json({
+    error: {
+      code: 'INTERNAL_SERVER_ERROR',
+      message: 'An unexpected error occurred.',
+    },
+  });
+};
+
+app.use(errorHandler);
