@@ -1,14 +1,24 @@
 
 import { Router } from 'express';
 import { createFeedingSchema } from '@bubilo/shared';
-import { createFeedingController } from '../controllers/feeding.controller.js';
+import {
+  createFeedingController,
+  getFeedingByIdController,
+  getFeedingsController,
+} from '../controllers/feeding.controller.js';
 
 export const feedingRouter = Router();
 
-// Create a feeding record and save it to MongoDB.
+// Create a feeding record.
 feedingRouter.post('/', createFeedingController);
 
-// Validate a feeding record without saving it.
+// Get one feeding record.
+feedingRouter.get('/:babyId/:feedingId', getFeedingByIdController);
+
+// Get all feeding records for a baby, optionally filtered by date.
+feedingRouter.get('/:babyId', getFeedingsController);
+
+// Validate without saving.
 feedingRouter.post('/validate', (req, res) => {
   const result = createFeedingSchema.safeParse(req.body);
 
