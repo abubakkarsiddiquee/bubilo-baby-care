@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-12-07T16:10:00.000Z" agent="ChatGPT" version="24.7.17" type="device">
+  <diagram id="backend-layered-architecture" name="Backend Layered Architecture">
+    <mxGraphModel dx="0" dy="0" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1500" pageHeight="1120" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="BABYTRACK | BACKEND LAYERED ARCHITECTURE" style="text;html=1;align=center;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#17324D;" vertex="1" parent="1">
+          <mxGeometry x="60" y="25" width="1380" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="subtitle" value="Request handling, security checks, business logic and data persistence" style="text;html=1;align=center;verticalAlign=middle;fontSize=13;fontColor=#526579;" vertex="1" parent="1">
+          <mxGeometry x="100" y="78" width="1300" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="boundary" value="BABYTRACK BACKEND SERVICE  |  Node.js + Express.js" style="rounded=1;whiteSpace=wrap;html=1;arcSize=10;dashed=1;dashPattern=8 4;fillColor=none;strokeColor=#8295A8;strokeWidth=2;fontStyle=1;fontSize=16;fontColor=#334B61;verticalAlign=top;spacingTop=12;" vertex="1" parent="1">
+          <mxGeometry x="230" y="140" width="1040" height="820" as="geometry"/>
+        </mxCell>
+        <mxCell id="client" value="Mobile Application&lt;br&gt;&lt;small&gt;React Native / Expo&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#DCEBFA;strokeColor=#6C9BD2;fontColor=#17324D;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="35" y="470" width="165" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="https" value="HTTPS Request" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#EEF2F6;strokeColor=#8295A8;fontColor=#334B61;fontSize=13;spacing=7;" vertex="1" parent="1">
+          <mxGeometry x="55" y="365" width="125" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="routes" value="1. ROUTES&lt;br&gt;&lt;small&gt;Endpoint definitions&lt;br&gt;HTTP methods and route mapping&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#DCEBFA;strokeColor=#6C9BD2;fontColor=#17324D;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="390" y="195" width="720" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="auth" value="2. AUTHENTICATION MIDDLEWARE&lt;br&gt;&lt;small&gt;Validate Google OpenID Connect identity token&lt;br&gt;Attach authenticated user context&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#E9E1F7;strokeColor=#9A83C7;fontColor=#503B7A;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="390" y="325" width="720" height="95" as="geometry"/>
+        </mxCell>
+        <mxCell id="authorization" value="3. AUTHORIZATION MIDDLEWARE&lt;br&gt;&lt;small&gt;Verify family membership, role and resource access&lt;br&gt;Reject unauthorized requests&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#E9E1F7;strokeColor=#9A83C7;fontColor=#503B7A;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="390" y="465" width="720" height="95" as="geometry"/>
+        </mxCell>
+        <mxCell id="controller" value="4. CONTROLLERS&lt;br&gt;&lt;small&gt;Read request parameters and body&lt;br&gt;Call services and format HTTP responses&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#DDF2F0;strokeColor=#61A69D;fontColor=#245B55;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="390" y="605" width="720" height="95" as="geometry"/>
+        </mxCell>
+        <mxCell id="service" value="5. SERVICE LAYER&lt;br&gt;&lt;small&gt;Execute use cases and business rules&lt;br&gt;Coordinate transactions and domain operations&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#DDF2E4;strokeColor=#65A982;fontColor=#245B3B;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="390" y="745" width="720" height="95" as="geometry"/>
+        </mxCell>
+        <mxCell id="validation" value="6. VALIDATION &amp; BUSINESS RULES&lt;br&gt;&lt;small&gt;Zod request validation · domain constraints · data integrity&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFF0CC;strokeColor=#D5A34A;fontColor=#765016;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="390" y="875" width="720" height="65" as="geometry"/>
+        </mxCell>
+        <mxCell id="model" value="7. MODEL / DATA ACCESS LAYER&lt;br&gt;&lt;small&gt;Mongoose schemas, queries and indexes&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#DDF2F0;strokeColor=#61A69D;fontColor=#245B55;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1310" y="575" width="175" height="115" as="geometry"/>
+        </mxCell>
+        <mxCell id="mongo" value="MongoDB Atlas&lt;br&gt;&lt;small&gt;Users · Families · Members&lt;br&gt;Babies · Feeding · Care · Reminders&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#E9E1F7;strokeColor=#9A83C7;fontColor=#503B7A;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1310" y="765" width="175" height="125" as="geometry"/>
+        </mxCell>
+        <mxCell id="response" value="HTTP Response&lt;br&gt;&lt;small&gt;JSON body + status code&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#DCEBFA;strokeColor=#6C9BD2;fontColor=#17324D;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="35" y="625" width="165" height="75" as="geometry"/>
+        </mxCell>
+        <mxCell id="error" value="Central Error Handler&lt;br&gt;&lt;small&gt;Consistent error responses&lt;br&gt;Logging and safe messages&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFF0CC;strokeColor=#D5A34A;fontColor=#765016;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="35" y="790" width="165" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="shared" value="Cross-cutting concerns" style="text;html=1;align=center;verticalAlign=middle;fontSize=14;fontStyle=1;fontColor=#526579;" vertex="1" parent="1">
+          <mxGeometry x="1285" y="195" width="225" height="42" as="geometry"/>
+        </mxCell>
+        <mxCell id="cross" value="Request ID / logging&lt;br&gt;Rate limiting&lt;br&gt;CORS / security headers&lt;br&gt;Environment configuration" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#EEF2F6;strokeColor=#8295A8;fontColor=#334B61;fontSize=13;spacing=7;" vertex="1" parent="1">
+          <mxGeometry x="1285" y="245" width="225" height="155" as="geometry"/>
+        </mxCell>
+        <mxCell id="validation_note" value="Validation is performed at the API boundary and business rules are enforced in the service/domain layer. Never rely on client-side checks alone." style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;fillColor=#FFFBE6;strokeColor=#D6B656;fontColor=#665200;fontSize=12;spacing=7;" vertex="1" parent="1">
+          <mxGeometry x="1285" y="430" width="225" height="105" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" value="API call" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#526579;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="client" target="https">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#526579;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="https" target="routes">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#526579;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="routes" target="auth">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#526579;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="auth" target="authorization">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#526579;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="authorization" target="controller">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#526579;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="controller" target="service">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#526579;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="service" target="validation">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e8" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#526579;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="validation" target="model">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#526579;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="model" target="mongo">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e10" value="Result" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#65A982;strokeWidth=2;dashed=1;endArrow=block;endFill=1;" edge="1" parent="1" source="service" target="controller">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e11" value="JSON response" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C9BD2;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="controller" target="response">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e12" value="Return to app" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C9BD2;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="response" target="client">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e13" value="Authentication failure" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#D5A34A;strokeWidth=2;dashed=1;endArrow=block;endFill=1;" edge="1" parent="1" source="auth" target="error">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e14" value="Access denied" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#D5A34A;strokeWidth=2;dashed=1;endArrow=block;endFill=1;" edge="1" parent="1" source="authorization" target="error">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e15" value="Validation / server error" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#D5A34A;strokeWidth=2;dashed=1;endArrow=block;endFill=1;" edge="1" parent="1" source="validation" target="error">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e16" value="Standardized error" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#D5A34A;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="error" target="response">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e17" value="Applied across requests" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8295A8;strokeWidth=1;dashed=1;endArrow=open;" edge="1" parent="1" source="cross" target="routes">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e18" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#B59B48;dashed=1;endArrow=open;" edge="1" parent="1" source="validation_note" target="validation">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

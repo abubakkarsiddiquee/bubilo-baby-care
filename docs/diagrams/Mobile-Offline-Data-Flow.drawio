@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-12-07T15:30:00.000Z" agent="ChatGPT" version="24.7.17" type="device">
+  <diagram id="mobile-offline-flow" name="Mobile Offline Data Flow">
+    <mxGraphModel dx="0" dy="0" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1250" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="BABYTRACK | MOBILE OFFLINE DATA FLOW" style="text;html=1;align=center;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#17324D;" vertex="1" parent="1">
+          <mxGeometry x="70" y="25" width="1460" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="lane_mobile" value="MOBILE APPLICATION" style="swimlane;html=1;startSize=38;horizontal=1;rounded=1;fillColor=#EAF3FF;swimlaneFillColor=#FFFFFF;strokeColor=#6C9BD2;fontStyle=1;fontColor=#23496D;" vertex="1" parent="1">
+          <mxGeometry x="55" y="105" width="330" height="1040" as="geometry"/>
+        </mxCell>
+        <mxCell id="lane_local" value="LOCAL STORAGE" style="swimlane;html=1;startSize=38;horizontal=1;rounded=1;fillColor=#E9F7EF;swimlaneFillColor=#FFFFFF;strokeColor=#65A982;fontStyle=1;fontColor=#245B3B;" vertex="1" parent="1">
+          <mxGeometry x="405" y="105" width="330" height="1040" as="geometry"/>
+        </mxCell>
+        <mxCell id="lane_sync" value="SYNCHRONIZATION ENGINE" style="swimlane;html=1;startSize=38;horizontal=1;rounded=1;fillColor=#FFF4DF;swimlaneFillColor=#FFFFFF;strokeColor=#D5A34A;fontStyle=1;fontColor=#765016;" vertex="1" parent="1">
+          <mxGeometry x="755" y="105" width="330" height="1040" as="geometry"/>
+        </mxCell>
+        <mxCell id="lane_backend" value="BACKEND &amp; CLOUD" style="swimlane;html=1;startSize=38;horizontal=1;rounded=1;fillColor=#F1ECFA;swimlaneFillColor=#FFFFFF;strokeColor=#9A83C7;fontStyle=1;fontColor=#503B7A;" vertex="1" parent="1">
+          <mxGeometry x="1105" y="105" width="440" height="1040" as="geometry"/>
+        </mxCell>
+        <mxCell id="start" value="Parent / Caregiver&lt;br&gt;&lt;b&gt;Creates feeding or care record&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#DCEBFA;strokeColor=#6C9BD2;fontColor=#17324D;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="100" y="175" width="240" height="75" as="geometry"/>
+        </mxCell>
+        <mxCell id="validate_local" value="Validate input locally&lt;br&gt;&lt;small&gt;Required fields, units, baby selection&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#DCEBFA;strokeColor=#6C9BD2;fontColor=#17324D;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="100" y="295" width="240" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="save_local" value="Save record in SQLite&lt;br&gt;&lt;small&gt;Generate stable UUID&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#DDF2E4;strokeColor=#65A982;fontColor=#245B3B;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="450" y="295" width="240" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="queue" value="Mark as PENDING&lt;br&gt;&lt;small&gt;Add operation to sync queue&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#DDF2E4;strokeColor=#65A982;fontColor=#245B3B;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="450" y="430" width="240" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="network" value="Network available?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#6B5700;fontSize=13;fontStyle=1;spacing=5;" vertex="1" parent="1">
+          <mxGeometry x="810" y="430" width="220" height="105" as="geometry"/>
+        </mxCell>
+        <mxCell id="wait" value="Keep data safely on device&lt;br&gt;&lt;b&gt;Retry when connection returns&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFF0CC;strokeColor=#D5A34A;fontColor=#765016;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="800" y="610" width="240" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="push" value="Push pending changes&lt;br&gt;&lt;small&gt;HTTPS request + UUID + idempotency key&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFF0CC;strokeColor=#D5A34A;fontColor=#765016;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="800" y="295" width="240" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="auth" value="Authenticate &amp; authorize&lt;br&gt;&lt;small&gt;Validate identity and family access&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#E9E1F7;strokeColor=#9A83C7;fontColor=#503B7A;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="260" width="330" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="server_validate" value="Validate request &amp; business rules&lt;br&gt;&lt;small&gt;Check duplicates / version&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#E9E1F7;strokeColor=#9A83C7;fontColor=#503B7A;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="390" width="330" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="mongo" value="Persist changes in MongoDB Atlas" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#E9E1F7;strokeColor=#9A83C7;fontColor=#503B7A;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="530" width="330" height="75" as="geometry"/>
+        </mxCell>
+        <mxCell id="response" value="Return success response&lt;br&gt;&lt;small&gt;Server ID, version, updated timestamp&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#E9E1F7;strokeColor=#9A83C7;fontColor=#503B7A;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="655" width="330" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="synced" value="Update SQLite record&lt;br&gt;&lt;b&gt;Sync status = SYNCED&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#DDF2E4;strokeColor=#65A982;fontColor=#245B3B;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="450" y="790" width="240" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="retry" value="On timeout / server error&lt;br&gt;&lt;b&gt;Keep PENDING and retry safely&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFF0CC;strokeColor=#D5A34A;fontColor=#765016;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="800" y="790" width="240" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="pull" value="Pull remote changes&lt;br&gt;&lt;small&gt;Request changes after last sync cursor&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFF0CC;strokeColor=#D5A34A;fontColor=#765016;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="800" y="955" width="240" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="reconcile" value="Apply authorized changes to SQLite&lt;br&gt;&lt;small&gt;Update local data and sync cursor&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#DDF2E4;strokeColor=#65A982;fontColor=#245B3B;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="450" y="955" width="240" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="other_device" value="Other family member's device&lt;br&gt;&lt;small&gt;Receives shared records through its own sync&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#E9E1F7;strokeColor=#9A83C7;fontColor=#503B7A;fontSize=14;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="955" width="330" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="offline_note" value="Offline guarantee: the record is saved locally first. A failed upload must never delete the local record." style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;fillColor=#FFFBE6;strokeColor=#D6B656;fontColor=#665200;fontSize=12;spacing=7;" vertex="1" parent="1">
+          <mxGeometry x="90" y="1030" width="270" height="75" as="geometry"/>
+        </mxCell>
+        <mxCell id="conflict_note" value="Conflict handling: detect version conflicts; apply documented resolution rules rather than silently overwriting another device's changes." style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;fillColor=#FFFBE6;strokeColor=#D6B656;fontColor=#665200;fontSize=12;spacing=7;" vertex="1" parent="1">
+          <mxGeometry x="760" y="1080" width="280" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#526579;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="start" target="validate_local">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#526579;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="validate_local" target="save_local">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#526579;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="save_local" target="queue">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#526579;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="queue" target="push">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e5" value="Check connection" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#526579;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="push" target="network">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e6" value="No" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#526579;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="network" target="wait">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="920" y="565"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7" value="Retry when online" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#526579;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="wait" target="push">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1060" y="655"/>
+              <mxPoint x="1060" y="340"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e8" value="Yes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#526579;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="network" target="auth">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1080" y="482"/>
+              <mxPoint x="1120" y="482"/>
+              <mxPoint x="1120" y="302"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#526579;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="auth" target="server_validate">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#526579;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="server_validate" target="mongo">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e11" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#526579;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="mongo" target="response">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e12" value="Success" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#526579;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="response" target="synced">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1120" y="697"/>
+              <mxPoint x="1120" y="832"/>
+              <mxPoint x="710" y="832"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e13" value="Rejected / temporary failure" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#526579;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="server_validate" target="retry">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1135" y="432"/>
+              <mxPoint x="1135" y="835"/>
+              <mxPoint x="1050" y="835"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e14" value="Retry with same UUID" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#526579;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="retry" target="push">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="780" y="835"/>
+              <mxPoint x="770" y="340"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e15" value="Then pull remote changes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#526579;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="synced" target="pull">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="570" y="900"/>
+              <mxPoint x="920" y="900"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e16" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#526579;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="pull" target="reconcile">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e17" value="Shared data becomes available" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#526579;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="reconcile" target="other_device">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="730" y="997"/>
+              <mxPoint x="1100" y="997"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e18" value="Cloud data is available to authorized members" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#526579;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="response" target="other_device">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1510" y="700"/>
+              <mxPoint x="1510" y="920"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e19" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;html=1;strokeColor=#B59B48;endArrow=open;" edge="1" parent="1" source="offline_note" target="queue">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e20" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;html=1;strokeColor=#B59B48;endArrow=open;" edge="1" parent="1" source="conflict_note" target="server_validate">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

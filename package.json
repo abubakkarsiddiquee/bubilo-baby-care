@@ -1,0 +1,15 @@
+
+{
+  "name": "bubilo",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/mobile"
+  ],
+  "scripts": {
+    "dev:mobile": "npm run start --workspace=@bubilo/mobile",
+    "android": "npm run android --workspace=@bubilo/mobile",
+    "ios": "npm run ios --workspace=@bubilo/mobile",
+    "web": "npm run web --workspace=@bubilo/mobile"
+  }
+}
