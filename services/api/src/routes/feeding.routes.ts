@@ -1,8 +1,14 @@
+
 import { Router } from 'express';
 import { createFeedingSchema } from '@bubilo/shared';
+import { createFeedingController } from '../controllers/feeding.controller.js';
 
 export const feedingRouter = Router();
 
+// Create a feeding record and save it to MongoDB.
+feedingRouter.post('/', createFeedingController);
+
+// Validate a feeding record without saving it.
 feedingRouter.post('/validate', (req, res) => {
   const result = createFeedingSchema.safeParse(req.body);
 

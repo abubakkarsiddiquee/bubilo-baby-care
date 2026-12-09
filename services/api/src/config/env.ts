@@ -13,6 +13,8 @@ const envSchema = z.object({
     .string()
     .min(1)
     .default('http://localhost:8081'),
+
+  MONGODB_URI: z.string().min(1, 'MONGODB_URI is required'),
 });
 
 export const env = envSchema.parse(process.env);
