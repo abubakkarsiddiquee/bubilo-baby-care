@@ -1,11 +1,13 @@
 
 import type { RequestHandler } from 'express';
 import mongoose from 'mongoose';
-import { createFeedingSchema, idSchema } from '@bubilo/shared';
+import { createFeedingSchema, idSchema, updateFeedingSchema } from '@bubilo/shared';
 import {
   createFeeding,
   getFeedingById,
   getFeedingsByBaby,
+  updateFeeding,
+  deleteFeeding,
 } from '../services/feeding.service.js';
 
 export const createFeedingController: RequestHandler = async (
@@ -196,3 +198,140 @@ export const getFeedingByIdController: RequestHandler = async (
     next(error);
   }
 };
+
+
+export const updateFeedingController: RequestHandler = async (
+  req,
+  res,
+  next,
+) => {
+  const babyIdResult = idSchema.safeParse(req.params.babyId);
+  const feedingIdParam = req.params.feedingId;
+
+  const feedingId =
+    typeof feedingIdParam === 'string' ? feedingIdParam : undefined;
+
+  const result = updateFeedingSchema.safeParse(req.body);
+
+  if (
+    !babyIdResult.success ||
+    !feedingId ||
+    !mongoose.isValidObjectId(feedingId)
+  ) {
+    res.status(400).json({
+      success: false,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Invalid baby ID or feeding ID.',
+      },
+    });
+    return;
+  }
+
+  if (!result.success) {
+    res.status(400).json({
+      success: false,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Invalid feeding update.',
+        details: result.error.issues.map((issue) => ({
+          field: issue.path.join('.'),
+          message: issue.message,
+        })),
+      },
+    });
+    return;
+  }
+
+  try {
+    const feeding = await updateFeeding(
+      babyIdResult.data,
+      feedingId,
+      result.data,
+    );
+
+    if (!feeding) {
+      res.status(404).json({
+        success: false,
+        error: {
+          code: 'FEEDING_NOT_FOUND',
+          message: 'Feeding record not found.',
+        },
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Feeding record updated successfully.',
+      data: {
+        id: feeding.id,
+        babyId: feeding.babyId,
+        feedingType: feeding.feedingType,
+        fedAt: feeding.fedAt.toISOString(),
+        amountMl: feeding.amountMl,
+        notes: feeding.notes,
+        createdAt: feeding.createdAt.toISOString(),
+        updatedAt: feeding.updatedAt.toISOString(),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteFeedingController: RequestHandler = async (
+  req,
+  res,
+  next,
+) => {
+  const babyIdResult = idSchema.safeParse(req.params.babyId);
+  const feedingIdParam = req.params.feedingId;
+
+  const feedingId =
+    typeof feedingIdParam === 'string' ? feedingIdParam : undefined;
+
+  if (
+    !babyIdResult.success ||
+    !feedingId ||
+    !mongoose.isValidObjectId(feedingId)
+  ) {
+    res.status(400).json({
+      success: false,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Invalid baby ID or feeding ID.',
+      },
+    });
+    return;
+  }
+
+  try {
+    const feeding = await deleteFeeding(
+      babyIdResult.data,
+      feedingId,
+    );
+
+    if (!feeding) {
+      res.status(404).json({
+        success: false,
+        error: {
+          code: 'FEEDING_NOT_FOUND',
+          message: 'Feeding record not found.',
+        },
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Feeding record deleted successfully.',
+      data: {
+        id: feeding.id,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+

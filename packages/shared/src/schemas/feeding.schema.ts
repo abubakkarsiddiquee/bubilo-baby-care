@@ -26,6 +26,14 @@ export const createFeedingSchema = z.object({
   notes: optionalNotesSchema,
 });
 
+// Update schema
+export const updateFeedingSchema = createFeedingSchema
+  .omit({ babyId: true })
+  .partial()
+  .refine((data) => Object.keys(data).length > 0, {
+    message: 'At least one field must be provided.',
+  });
+
 export const feedingSchema = createFeedingSchema.extend({
   id: idSchema,
   createdAt: isoDateTimeSchema,

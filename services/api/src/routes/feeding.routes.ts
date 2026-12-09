@@ -5,18 +5,14 @@ import {
   createFeedingController,
   getFeedingByIdController,
   getFeedingsController,
+  updateFeedingController,
+  deleteFeedingController,
 } from '../controllers/feeding.controller.js';
 
 export const feedingRouter = Router();
 
 // Create a feeding record.
 feedingRouter.post('/', createFeedingController);
-
-// Get one feeding record.
-feedingRouter.get('/:babyId/:feedingId', getFeedingByIdController);
-
-// Get all feeding records for a baby, optionally filtered by date.
-feedingRouter.get('/:babyId', getFeedingsController);
 
 // Validate without saving.
 feedingRouter.post('/validate', (req, res) => {
@@ -42,3 +38,24 @@ feedingRouter.post('/validate', (req, res) => {
     data: result.data,
   });
 });
+
+// Update a feeding record.
+feedingRouter.patch(
+  '/:babyId/:feedingId',
+  updateFeedingController,
+);
+
+// Delete a feeding record.
+feedingRouter.delete(
+  '/:babyId/:feedingId',
+  deleteFeedingController,
+);
+
+// Get one feeding record.
+feedingRouter.get(
+  '/:babyId/:feedingId',
+  getFeedingByIdController,
+);
+
+// Get all feeding records for a baby.
+feedingRouter.get('/:babyId', getFeedingsController);

@@ -37,3 +37,28 @@ export async function getFeedingById(
     babyId,
   }).exec();
 }
+
+export async function updateFeeding(
+  babyId: string,
+  feedingId: string,
+  updates: Record<string, unknown>,
+) {
+  return FeedingModel.findOneAndUpdate(
+    { _id: feedingId, babyId },
+    { $set: updates },
+    {
+      new: true,
+      runValidators: true,
+    },
+  ).exec();
+}
+
+export async function deleteFeeding(
+  babyId: string,
+  feedingId: string,
+) {
+  return FeedingModel.findOneAndDelete({
+    _id: feedingId,
+    babyId,
+  }).exec();
+}
