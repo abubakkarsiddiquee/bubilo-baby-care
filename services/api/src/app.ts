@@ -7,6 +7,8 @@ import { healthRouter } from './routes/health.routes.js';
 import { feedingRouter } from './routes/feeding.routes.js';
 import { careEventRouter } from './routes/care-event.routes.js';
 import { babyRouter } from './routes/baby.routes.js';
+import { authRouter } from './routes/auth.routes.js';
+import { userRouter } from './routes/user.routes.js';
 
 export const app = express();
 
@@ -26,6 +28,8 @@ app.use('/api/v1/health', healthRouter);
 app.use('/api/v1/feedings', feedingRouter);
 app.use('/api/v1/care-events', careEventRouter);
 app.use('/api/v1/babies', babyRouter);
+app.use('/api/v1/auth', authRouter);
+app.use('/api/v1/users', userRouter);
 
 // Handle unknown routes.
 app.use((_req, res) => {
