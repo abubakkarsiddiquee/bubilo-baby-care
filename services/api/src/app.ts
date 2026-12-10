@@ -5,7 +5,7 @@ import helmet from 'helmet';
 import { env } from './config/env.js';
 import { healthRouter } from './routes/health.routes.js';
 import { feedingRouter } from './routes/feeding.routes.js';
-
+import { careEventRouter } from './routes/care-event.routes.js';
 
 export const app = express();
 
@@ -23,6 +23,7 @@ app.use(express.json({ limit: '1mb' }));
 
 app.use('/api/v1/health', healthRouter);
 app.use('/api/v1/feedings', feedingRouter);
+app.use('/api/v1/care-events', careEventRouter);
 
 // Handle unknown routes.
 app.use((_req, res) => {

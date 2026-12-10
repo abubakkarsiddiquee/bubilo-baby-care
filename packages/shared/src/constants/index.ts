@@ -7,7 +7,6 @@ export const FEEDING_TYPES = [
 ] as const;
 
 export const CARE_EVENT_TYPES = [
-  'feeding',
   'vomiting',
   'urination',
   'bowel_movement',
