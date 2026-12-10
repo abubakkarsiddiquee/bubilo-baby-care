@@ -1,0 +1,274 @@
+
+import mongoose from 'mongoose';
+import type { RequestHandler } from 'express';
+
+import {
+  createBabySchema,
+  idSchema,
+  updateBabySchema,
+} from '@bubilo/shared';
+
+import {
+  archiveBaby,
+  createBaby,
+  getBabiesByFamily,
+  getBabyById,
+  updateBaby,
+} from '../services/baby.service.js';
+
+// Create a baby profile.
+export const createBabyController: RequestHandler = async (
+  req,
+  res,
+  next,
+) => {
+  const result = createBabySchema.safeParse(req.body);
+
+  if (!result.success) {
+    res.status(400).json({
+      success: false,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Invalid baby profile.',
+        details: result.error.issues.map((issue) => ({
+          field: issue.path.join('.'),
+          message: issue.message,
+        })),
+      },
+    });
+    return;
+  }
+
+  try {
+    const baby = await createBaby(result.data);
+
+    res.status(201).json({
+      success: true,
+      message: 'Baby profile created successfully.',
+      data: {
+        id: baby.id,
+        familyId: baby.familyId,
+        name: baby.name,
+        dateOfBirth: baby.dateOfBirth.toISOString(),
+        gender: baby.gender,
+        birthWeight: baby.birthWeight,
+        currentWeight: baby.currentWeight,
+        photoUrl: baby.photoUrl,
+        notes: baby.notes,
+        createdAt: baby.createdAt.toISOString(),
+        updatedAt: baby.updatedAt.toISOString(),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Get all babies belonging to a family.
+export const getBabiesController: RequestHandler = async (
+  req,
+  res,
+  next,
+) => {
+  const familyIdResult = idSchema.safeParse(req.params.familyId);
+
+  if (!familyIdResult.success) {
+    res.status(400).json({
+      success: false,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Invalid family ID.',
+      },
+    });
+    return;
+  }
+
+  try {
+    const babies = await getBabiesByFamily(familyIdResult.data);
+
+    res.status(200).json({
+      success: true,
+      count: babies.length,
+      data: babies,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Get a single baby profile.
+export const getBabyByIdController: RequestHandler = async (
+  req,
+  res,
+  next,
+) => {
+  const familyIdResult = idSchema.safeParse(req.params.familyId);
+  const babyIdParam = req.params.babyId;
+
+  const babyId =
+    typeof babyIdParam === 'string' ? babyIdParam : undefined;
+
+  if (
+    !familyIdResult.success ||
+    !babyId ||
+    !mongoose.isValidObjectId(babyId)
+  ) {
+    res.status(400).json({
+      success: false,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Invalid family ID or baby ID.',
+      },
+    });
+    return;
+  }
+
+  try {
+    const baby = await getBabyById(familyIdResult.data, babyId);
+
+    if (!baby) {
+      res.status(404).json({
+        success: false,
+        error: {
+          code: 'BABY_NOT_FOUND',
+          message: 'Baby profile not found.',
+        },
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      data: baby,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Update a baby profile.
+export const updateBabyController: RequestHandler = async (
+  req,
+  res,
+  next,
+) => {
+  const familyIdResult = idSchema.safeParse(req.params.familyId);
+  const babyIdParam = req.params.babyId;
+
+  const babyId =
+    typeof babyIdParam === 'string' ? babyIdParam : undefined;
+
+  const result = updateBabySchema.safeParse(req.body);
+
+  if (
+    !familyIdResult.success ||
+    !babyId ||
+    !mongoose.isValidObjectId(babyId)
+  ) {
+    res.status(400).json({
+      success: false,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Invalid family ID or baby ID.',
+      },
+    });
+    return;
+  }
+
+  if (!result.success) {
+    res.status(400).json({
+      success: false,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Invalid baby profile update.',
+        details: result.error.issues.map((issue) => ({
+          field: issue.path.join('.'),
+          message: issue.message,
+        })),
+      },
+    });
+    return;
+  }
+
+  try {
+    const baby = await updateBaby(
+      familyIdResult.data,
+      babyId,
+      result.data,
+    );
+
+    if (!baby) {
+      res.status(404).json({
+        success: false,
+        error: {
+          code: 'BABY_NOT_FOUND',
+          message: 'Baby profile not found.',
+        },
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Baby profile updated successfully.',
+      data: baby,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Archive a baby profile.
+export const archiveBabyController: RequestHandler = async (
+  req,
+  res,
+  next,
+) => {
+  const familyIdResult = idSchema.safeParse(req.params.familyId);
+  const babyIdParam = req.params.babyId;
+
+  const babyId =
+    typeof babyIdParam === 'string' ? babyIdParam : undefined;
+
+  if (
+    !familyIdResult.success ||
+    !babyId ||
+    !mongoose.isValidObjectId(babyId)
+  ) {
+    res.status(400).json({
+      success: false,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Invalid family ID or baby ID.',
+      },
+    });
+    return;
+  }
+
+  try {
+    const baby = await archiveBaby(familyIdResult.data, babyId);
+
+    if (!baby) {
+      res.status(404).json({
+        success: false,
+        error: {
+          code: 'BABY_NOT_FOUND',
+          message: 'Baby profile not found.',
+        },
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Baby profile archived successfully.',
+      data: {
+        id: baby.id,
+        name: baby.name,
+        archivedAt: baby.archivedAt?.toISOString(),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
