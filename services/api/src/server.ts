@@ -9,11 +9,12 @@ let server: Server | undefined;
 
 async function startServer(): Promise<void> {
   try {
-    // Connect to MongoDB before starting the API.
     await connectDatabase();
 
-    server = app.listen(env.PORT, () => {
-      console.log(`Bubilo API running at http://localhost:${env.PORT}`);
+    server = app.listen(env.PORT, '0.0.0.0', () => {
+      console.log(`Bubilo API running on port ${env.PORT}`);
+      console.log(`Local: http://localhost:${env.PORT}`);
+      console.log(`Network: http://192.168.0.108:${env.PORT}`);
     });
   } catch (error) {
     console.error('Failed to start Bubilo API:', error);
@@ -28,7 +29,7 @@ function shutdown(signal: string): void {
     process.exit(0);
   }
 
-  server.close(async (error) => {
+  server.close((error) => {
     if (error) {
       console.error('Server shutdown failed:', error);
       process.exitCode = 1;

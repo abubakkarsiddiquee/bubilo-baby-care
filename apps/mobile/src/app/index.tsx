@@ -1,8 +1,31 @@
 
-import { StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Redirect } from 'expo-router';
+
+import { useAuth } from '@/providers/auth-provider';
 
 export default function HomeScreen() {
+  const { user, isLoading, signOut } = useAuth();
+
+  if (isLoading) {
+    return (
+      <View style={styles.loading}>
+        <ActivityIndicator size="large" color="#2563EB" />
+      </View>
+    );
+  }
+
+  if (!user) {
+    return <Redirect href="/login" />;
+  }
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
@@ -14,14 +37,25 @@ export default function HomeScreen() {
 
         <View style={styles.emptyState}>
           <Text style={styles.emptyTitle}>
-            No baby profiles yet
+            Welcome, {user.name}
           </Text>
 
           <Text style={styles.emptyDescription}>
             Your baby profiles and daily care activities
             will appear here.
           </Text>
+
+          <Text style={styles.email}>
+            {user.email}
+          </Text>
         </View>
+
+        <Pressable
+          style={styles.logoutButton}
+          onPress={() => void signOut()}
+        >
+          <Text style={styles.logoutText}>Sign out</Text>
+        </Pressable>
 
         <Text style={styles.footer}>
           Every little moment matters.
@@ -70,10 +104,31 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     maxWidth: 280,
   },
+  email: {
+    fontSize: 13,
+    color: '#64748B',
+    marginTop: 12,
+  },
+  logoutButton: {
+    alignSelf: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+  },
+  logoutText: {
+    fontSize: 14,
+    color: '#DC2626',
+    fontWeight: '600',
+  },
   footer: {
     fontSize: 12,
     color: '#94A3B8',
     textAlign: 'center',
     paddingBottom: 20,
+  },
+  loading: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#F8FAFC',
   },
 });

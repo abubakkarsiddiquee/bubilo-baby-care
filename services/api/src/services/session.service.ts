@@ -58,3 +58,15 @@ export async function revokeSession(refreshToken: string) {
     },
   ).exec();
 }
+
+export async function revokeAllSessionsForUser(userId: string): Promise<void> {
+  await SessionModel.updateMany(
+    {
+      userId,
+      revokedAt: { $exists: false },
+    },
+    {
+      $set: { revokedAt: new Date() },
+    },
+  ).exec();
+}
