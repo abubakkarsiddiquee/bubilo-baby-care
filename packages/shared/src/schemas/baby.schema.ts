@@ -10,12 +10,9 @@ import {
 export const babyGenderSchema = z.enum([
   'male',
   'female',
-  'other',
 ]);
 
 const babyBaseSchema = z.object({
-  familyId: idSchema,
-
   name: z
     .string()
     .trim()
@@ -49,7 +46,6 @@ const babyBaseSchema = z.object({
 export const createBabySchema = babyBaseSchema;
 
 export const updateBabySchema = babyBaseSchema
-  .omit({ familyId: true })
   .partial()
   .refine((data) => Object.keys(data).length > 0, {
     message: 'At least one field must be provided.',
@@ -57,6 +53,7 @@ export const updateBabySchema = babyBaseSchema
 
 export const babySchema = babyBaseSchema.extend({
   id: idSchema,
+  familyId: idSchema,
   createdAt: isoDateTimeSchema,
   updatedAt: isoDateTimeSchema,
   archivedAt: isoDateTimeSchema.optional(),

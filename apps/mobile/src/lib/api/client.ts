@@ -1,6 +1,5 @@
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL;
-const REQUEST_TIMEOUT_MS = 15_000;
 
 type ApiErrorResponse = {
   error?: {
@@ -33,12 +32,6 @@ export async function apiRequest<T>(
     throw new Error('API path must start with a single slash.');
   }
 
-  const controller = new AbortController();
-  const timeoutId = setTimeout(
-    () => controller.abort(),
-    REQUEST_TIMEOUT_MS,
-  );
-
   const headers = new Headers(options.headers);
 
   headers.set('Accept', 'application/json');
@@ -51,21 +44,17 @@ export async function apiRequest<T>(
     headers.set('Authorization', `Bearer ${accessToken}`);
   }
 
+  const requestUrl = `${API_BASE_URL.replace(/\/+$/, '')}${path}`;
+
   try {
-    const response = await fetch(
-      `${API_BASE_URL.replace(/\/+$/, '')}${path}`,
-      {
-        ...options,
-        headers,
-        signal: controller.signal,
-      },
-    );
+    console.log('API REQUEST URL:', requestUrl);
+
+    const response = await fetch(requestUrl, {
+      ...options,
+      headers,
+    });
 
     if (response.status === 204) {
-      if (!response.ok) {
-        throw new ApiError('Request failed.', response.status);
-      }
-
       return undefined as T;
     }
 
@@ -90,18 +79,16 @@ export async function apiRequest<T>(
 
     return result as T;
   } catch (error) {
+    console.error('API REQUEST RAW ERROR:', error);
+
     if (error instanceof ApiError) {
       throw error;
     }
 
-    if (error instanceof Error && error.name === 'AbortError') {
-      throw new Error('Request timed out. Please try again.');
+    if (error instanceof Error) {
+      throw new Error(`API Error: ${error.message}`);
     }
 
-    throw new Error(
-      'Unable to connect to the server. Check your internet connection.',
-    );
-  } finally {
-    clearTimeout(timeoutId);
+    throw new Error('Unknown API connection error.');
   }
 }

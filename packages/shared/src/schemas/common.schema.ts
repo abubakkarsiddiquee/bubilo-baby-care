@@ -1,11 +1,14 @@
 
 import { z } from 'zod';
 
-export const idSchema = z.uuid();
-
-export const isoDateTimeSchema = z
+export const idSchema = z
   .string()
-  .datetime({ offset: true });
+  .regex(/^[0-9a-fA-F]{24}$/, 'Invalid MongoDB ObjectId.')
+  .transform((value) => value.toLowerCase());
+
+export const isoDateTimeSchema = z.string().datetime({
+  offset: true,
+});
 
 export const optionalNotesSchema = z
   .string()

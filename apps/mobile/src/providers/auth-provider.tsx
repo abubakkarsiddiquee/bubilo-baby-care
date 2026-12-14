@@ -13,10 +13,16 @@ import {
   logoutFromBackend,
   refreshSession,
   signInWithGoogle,
+  signInWithEmail as authenticateWithEmail,
+  registerWithEmail as createEmailAccount,
+  verifyEmail as verifyEmailAddress,
+  resendVerificationOtp,
+  requestPasswordReset,
+  resetPassword as resetAccountPassword,
   signOutFromGoogle,
 } from '@/features/auth/auth-service';
 
-import type { AuthUser } from '@/features/auth/auth-types';
+import type { AuthUser, AuthSession } from '@/features/auth/auth-types';
 
 import { ApiError } from '@/lib/api/client';
 
@@ -30,6 +36,20 @@ type AuthContextValue = {
   user: AuthUser | null;
   isLoading: boolean;
   signIn: () => Promise<void>;
+  signInWithEmail: (email: string, password: string) => Promise<void>;
+  registerWithEmail: (
+    name: string,
+    email: string,
+    password: string,
+  ) => Promise<void>;
+  verifyEmail: (email: string, otp: string) => Promise<void>;
+  resendVerification: (email: string) => Promise<void>;
+  forgotPassword: (email: string) => Promise<void>;
+  resetPassword: (
+    email: string,
+    otp: string,
+    newPassword: string,
+  ) => Promise<void>;
   signOut: () => Promise<void>;
 };
 
@@ -45,6 +65,18 @@ export function AuthProvider({
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  const persistSession = useCallback(
+    async (session: AuthSession) => {
+      await saveTokens({
+        accessToken: session.accessToken,
+        refreshToken: session.refreshToken,
+      });
+
+      setUser(session.user);
+    },
+    [],
+  );
+
   useEffect(() => {
     let active = true;
 
@@ -52,15 +84,15 @@ export function AuthProvider({
       try {
         const tokens = await getTokens();
 
-        if (!tokens) {
-          return;
-        }
+        if (!tokens) return;
 
         let refreshed;
 
         try {
           refreshed = await refreshSession(tokens.refreshToken);
         } catch (error) {
+          console.error('SESSION REFRESH FAILED:', error);
+
           if (
             error instanceof ApiError &&
             (error.status === 401 || error.status === 403)
@@ -85,6 +117,8 @@ export function AuthProvider({
             setUser(currentUser);
           }
         } catch (error) {
+          console.error('CURRENT USER RESTORE FAILED:', error);
+
           if (
             error instanceof ApiError &&
             (error.status === 401 || error.status === 404)
@@ -93,7 +127,7 @@ export function AuthProvider({
           }
         }
       } catch (error) {
-        console.error('Session restoration failed:', error);
+        console.error('SESSION RESTORATION FAILED:', error);
       } finally {
         if (active) {
           setIsLoading(false);
@@ -111,17 +145,54 @@ export function AuthProvider({
   const signIn = useCallback(async () => {
     const session = await signInWithGoogle();
 
-    if (!session) {
-      return;
+    if (session) {
+      await persistSession(session);
     }
+  }, [persistSession]);
 
-    await saveTokens({
-      accessToken: session.accessToken,
-      refreshToken: session.refreshToken,
-    });
+  const signInWithEmail = useCallback(
+    async (email: string, password: string) => {
+      const session = await authenticateWithEmail(email, password);
+      await persistSession(session);
+    },
+    [persistSession],
+  );
 
-    setUser(session.user);
-  }, []);
+  const registerWithEmail = useCallback(
+    async (name: string, email: string, password: string) => {
+      await createEmailAccount(name, email, password);
+    },
+    [],
+  );
+
+  const verifyEmail = useCallback(
+    async (email: string, otp: string) => {
+      const session = await verifyEmailAddress(email, otp);
+      await persistSession(session);
+    },
+    [persistSession],
+  );
+
+  const resendVerification = useCallback(
+    async (email: string) => {
+      await resendVerificationOtp(email);
+    },
+    [],
+  );
+
+  const forgotPassword = useCallback(
+    async (email: string) => {
+      await requestPasswordReset(email);
+    },
+    [],
+  );
+
+  const resetPassword = useCallback(
+    async (email: string, otp: string, newPassword: string) => {
+      await resetAccountPassword(email, otp, newPassword);
+    },
+    [],
+  );
 
   const signOut = useCallback(async () => {
     try {
@@ -149,6 +220,12 @@ export function AuthProvider({
         user,
         isLoading,
         signIn,
+        signInWithEmail,
+        registerWithEmail,
+        verifyEmail,
+        resendVerification,
+        forgotPassword,
+        resetPassword,
         signOut,
       }}
     >
@@ -161,9 +238,7 @@ export function useAuth(): AuthContextValue {
   const context = useContext(AuthContext);
 
   if (!context) {
-    throw new Error(
-      'useAuth must be used inside AuthProvider.',
-    );
+    throw new Error('useAuth must be used inside AuthProvider.');
   }
 
   return context;

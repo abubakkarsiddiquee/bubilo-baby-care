@@ -54,7 +54,7 @@ export async function revokeSession(refreshToken: string) {
       },
     },
     {
-      new: true,
+      returnDocument: 'after',
     },
   ).exec();
 }

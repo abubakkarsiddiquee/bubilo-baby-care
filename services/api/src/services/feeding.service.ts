@@ -47,7 +47,7 @@ export async function updateFeeding(
     { _id: feedingId, babyId },
     { $set: updates },
     {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     },
   ).exec();

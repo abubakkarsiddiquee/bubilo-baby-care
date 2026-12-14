@@ -13,8 +13,15 @@ const envSchema = z.object({
   GOOGLE_ANDROID_CLIENT_ID: z.string().min(1, 'GOOGLE_ANDROID_CLIENT_ID is required'),
   GOOGLE_IOS_CLIENT_ID: z.string().min(1, 'GOOGLE_IOS_CLIENT_ID is required'),
 
-  RESEND_API_KEY: z.string().default(''),
-  EMAIL_FROM: z.string().default('Bubilo <onboarding@resend.dev>'),
+  SMTP_HOST: z.string().default('smtp.gmail.com'),
+SMTP_PORT: z.coerce.number().int().positive().default(465),
+SMTP_SECURE: z
+  .enum(['true', 'false'])
+  .default('true')
+  .transform((value) => value === 'true'),
+SMTP_USER: z.string().default(''),
+SMTP_PASS: z.string().default(''),
+EMAIL_FROM: z.string().default('Bubilo Team <noreply.bubilo@gmail.com>'),
 
   JWT_ACCESS_SECRET: z.string().min(32),
   JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),

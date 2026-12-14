@@ -1,20 +1,28 @@
 
-import { Resend } from 'resend';
+import * as nodemailer from 'nodemailer';
 
 import { env } from '../config/env.js';
 
-let resend: Resend | null = null;
+let transporter: nodemailer.Transporter | null = null;
 
-function getResendClient(): Resend {
-  if (!env.RESEND_API_KEY) {
+function getEmailTransporter(): nodemailer.Transporter {
+  if (!env.SMTP_USER || !env.SMTP_PASS) {
     throw new Error('EMAIL_SERVICE_NOT_CONFIGURED');
   }
 
-  if (!resend) {
-    resend = new Resend(env.RESEND_API_KEY);
+  if (!transporter) {
+    transporter = nodemailer.createTransport({
+      host: env.SMTP_HOST,
+      port: env.SMTP_PORT,
+      secure: env.SMTP_SECURE,
+      auth: {
+        user: env.SMTP_USER,
+        pass: env.SMTP_PASS,
+      },
+    });
   }
 
-  return resend;
+  return transporter;
 }
 
 function escapeHtml(value: string): string {
@@ -44,7 +52,7 @@ function createOtpEmailHtml(
       <p>${description}</p>
 
       <div style="font-size:32px;font-weight:bold;letter-spacing:8px;padding:20px;background:#F2F6F1;border-radius:12px;text-align:center">
-        ${otp}
+        ${escapeHtml(otp)}
       </div>
 
       <p>This code expires in 10 minutes.</p>
@@ -54,28 +62,46 @@ function createOtpEmailHtml(
   `;
 }
 
+async function sendOtpEmail(
+  email: string,
+  subject: string,
+  heading: string,
+  name: string,
+  description: string,
+  otp: string,
+): Promise<void> {
+  try {
+    const client = getEmailTransporter();
+
+    await client.sendMail({
+      from: env.EMAIL_FROM,
+      to: email,
+      subject,
+      html: createOtpEmailHtml(heading, name, description, otp),
+    });
+  } catch (error) {
+    console.error(
+      'Bubilo email delivery failed:',
+      error instanceof Error ? error.message : 'Unknown email error',
+    );
+
+    throw new Error('EMAIL_DELIVERY_FAILED');
+  }
+}
+
 export async function sendVerificationEmail(
   email: string,
   name: string,
   otp: string,
 ): Promise<void> {
-  const client = getResendClient();
-
-  const { error } = await client.emails.send({
-    from: env.EMAIL_FROM,
-    to: email,
-    subject: 'Verify your Bubilo account',
-    html: createOtpEmailHtml(
-      'Welcome to Bubilo!',
-      name,
-      'Use this verification code to activate your account:',
-      otp,
-    ),
-  });
-
-  if (error) {
-    throw new Error('EMAIL_DELIVERY_FAILED');
-  }
+  await sendOtpEmail(
+    email,
+    'Verify your Bubilo account',
+    'Welcome to Bubilo!',
+    name,
+    'Use this verification code to activate your account:',
+    otp,
+  );
 }
 
 export async function sendPasswordResetEmail(
@@ -83,21 +109,12 @@ export async function sendPasswordResetEmail(
   name: string,
   otp: string,
 ): Promise<void> {
-  const client = getResendClient();
-
-  const { error } = await client.emails.send({
-    from: env.EMAIL_FROM,
-    to: email,
-    subject: 'Your Bubilo password reset code',
-    html: createOtpEmailHtml(
-      'Reset your password',
-      name,
-      'Use this code to reset your Bubilo password:',
-      otp,
-    ),
-  });
-
-  if (error) {
-    throw new Error('EMAIL_DELIVERY_FAILED');
-  }
+  await sendOtpEmail(
+    email,
+    'Your Bubilo password reset code',
+    'Reset your password',
+    name,
+    'Use this code to reset your Bubilo password:',
+    otp,
+  );
 }

@@ -1,6 +1,9 @@
 
 import { Router } from 'express';
 
+import { requireAuth } from '../middlewares/auth.middleware.js';
+import { requireFamily } from '../middlewares/family.middleware.js';
+
 import {
   createBabyController,
   getBabiesController,
@@ -11,17 +14,20 @@ import {
 
 export const babyRouter = Router();
 
+// All baby routes require authentication and active family membership.
+babyRouter.use(requireAuth, requireFamily);
+
 // Create a baby profile.
 babyRouter.post('/', createBabyController);
 
-// Get all babies belonging to a family.
-babyRouter.get('/family/:familyId', getBabiesController);
+// Get all babies in the authenticated user's family.
+babyRouter.get('/', getBabiesController);
 
 // Get a single baby profile.
-babyRouter.get('/:familyId/:babyId', getBabyByIdController);
+babyRouter.get('/:babyId', getBabyByIdController);
 
 // Update a baby profile.
-babyRouter.patch('/:familyId/:babyId', updateBabyController);
+babyRouter.patch('/:babyId', updateBabyController);
 
 // Archive a baby profile.
-babyRouter.delete('/:familyId/:babyId', archiveBabyController);
+babyRouter.delete('/:babyId', archiveBabyController);

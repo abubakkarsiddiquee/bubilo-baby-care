@@ -12,6 +12,7 @@ export interface AuthenticatedRequest extends Request {
     userId: string;
     email: string;
   };
+  familyId?: string;
 }
 
 export async function requireAuth(

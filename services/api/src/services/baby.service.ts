@@ -6,9 +6,13 @@ import type {
 
 import { BabyModel } from '../models/baby.model.js';
 
-export async function createBaby(input: CreateBabyInput) {
+export async function createBaby(
+  familyId: string,
+  input: CreateBabyInput,
+) {
   return BabyModel.create({
     ...input,
+    familyId,
     dateOfBirth: new Date(input.dateOfBirth),
   });
 }
@@ -39,8 +43,8 @@ export async function updateBaby(
   updates: UpdateBabyInput,
 ) {
   const normalizedUpdates: Record<string, unknown> = {
-  ...updates,
-};
+    ...updates,
+  };
 
   if (typeof normalizedUpdates.dateOfBirth === 'string') {
     normalizedUpdates.dateOfBirth = new Date(
@@ -54,9 +58,11 @@ export async function updateBaby(
       familyId,
       archivedAt: { $exists: false },
     },
-    { $set: normalizedUpdates },
     {
-      new: true,
+      $set: normalizedUpdates,
+    },
+    {
+      returnDocument: 'after' ,
       runValidators: true,
     },
   ).exec();
@@ -73,10 +79,12 @@ export async function archiveBaby(
       archivedAt: { $exists: false },
     },
     {
-      $set: { archivedAt: new Date() },
+      $set: {
+        archivedAt: new Date(),
+      },
     },
     {
-      new: true,
+      returnDocument: 'after',
     },
   ).exec();
 }

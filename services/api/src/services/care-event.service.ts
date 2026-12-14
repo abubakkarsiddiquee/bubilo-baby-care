@@ -58,7 +58,7 @@ export async function updateCareEvent(
     { _id: eventId, babyId },
     { $set: normalizedUpdates },
     {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     },
   ).exec();

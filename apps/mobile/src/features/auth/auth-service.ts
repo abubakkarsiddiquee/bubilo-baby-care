@@ -10,11 +10,8 @@ import type {
   AuthUser,
 } from './auth-types';
 
-const WEB_CLIENT_ID =
-  process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
-
-const IOS_CLIENT_ID =
-  process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
+const WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+const IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
 
 let configured = false;
 
@@ -24,6 +21,19 @@ type RefreshedSession = {
   expiresAt: string;
 };
 
+type RegisterResult = {
+  email: string;
+  requiresVerification?: boolean;
+};
+
+type AcceptedResult = {
+  accepted: boolean;
+};
+
+type PasswordResetResult = {
+  email: string;
+};
+
 function configureGoogleSignIn(): void {
   if (Platform.OS === 'web') {
     throw new Error(
@@ -31,9 +41,7 @@ function configureGoogleSignIn(): void {
     );
   }
 
-  if (configured) {
-    return;
-  }
+  if (configured) return;
 
   if (!WEB_CLIENT_ID) {
     throw new Error('Google Web Client ID is missing.');
@@ -52,9 +60,7 @@ function configureGoogleSignIn(): void {
   configured = true;
 }
 
-function validateAuthSession(
-  session: AuthSession,
-): AuthSession {
+function validateAuthSession(session: AuthSession): AuthSession {
   if (
     !session ||
     !session.user?.id ||
@@ -80,9 +86,7 @@ export async function signInWithGoogle(): Promise<AuthSession | null> {
 
   const result = await GoogleSignin.signIn();
 
-  if (result.type === 'cancelled') {
-    return null;
-  }
+  if (result.type === 'cancelled') return null;
 
   const idToken =
     result.data.idToken ||
@@ -105,6 +109,116 @@ export async function signInWithGoogle(): Promise<AuthSession | null> {
   }
 
   return validateAuthSession(response.data);
+}
+
+export async function registerWithEmail(
+  name: string,
+  email: string,
+  password: string,
+): Promise<RegisterResult> {
+  const response = await apiRequest<ApiSuccess<RegisterResult>>(
+    '/auth/register',
+    {
+      method: 'POST',
+      body: JSON.stringify({ name, email, password }),
+    },
+  );
+
+  if (!response.success || !response.data) {
+    throw new Error('Unable to create your account.');
+  }
+
+  return response.data;
+}
+
+export async function verifyEmail(
+  email: string,
+  otp: string,
+): Promise<AuthSession> {
+  const response = await apiRequest<ApiSuccess<AuthSession>>(
+    '/auth/verify-email',
+    {
+      method: 'POST',
+      body: JSON.stringify({ email, otp }),
+    },
+  );
+
+  if (!response.success || !response.data) {
+    throw new Error('Email verification failed.');
+  }
+
+  return validateAuthSession(response.data);
+}
+
+export async function resendVerificationOtp(
+  email: string,
+): Promise<void> {
+  const response = await apiRequest<ApiSuccess<AcceptedResult>>(
+    '/auth/resend-verification',
+    {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    },
+  );
+
+  if (!response.success) {
+    throw new Error('Unable to resend verification code.');
+  }
+}
+
+export async function signInWithEmail(
+  email: string,
+  password: string,
+): Promise<AuthSession> {
+  const response = await apiRequest<ApiSuccess<AuthSession>>(
+    '/auth/login',
+    {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    },
+  );
+
+  if (!response.success || !response.data) {
+    throw new Error('Email sign-in failed.');
+  }
+
+  return validateAuthSession(response.data);
+}
+
+export async function requestPasswordReset(
+  email: string,
+): Promise<void> {
+  const response = await apiRequest<ApiSuccess<AcceptedResult>>(
+    '/auth/forgot-password',
+    {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    },
+  );
+
+  if (!response.success) {
+    throw new Error('Unable to process password reset request.');
+  }
+}
+
+export async function resetPassword(
+  email: string,
+  otp: string,
+  newPassword: string,
+): Promise<PasswordResetResult> {
+  const response = await apiRequest<ApiSuccess<PasswordResetResult>>(
+    '/auth/reset-password',
+    {
+      method: 'POST',
+      body: JSON.stringify({ email, otp, newPassword }),
+    },
+  );
+
+  if (!response.success || !response.data) {
+    throw new Error('Unable to reset your password.');
+  }
+
+  return response.data;
 }
 
 export async function refreshSession(
@@ -135,9 +249,7 @@ export async function getCurrentUser(
 ): Promise<AuthUser> {
   const response = await apiRequest<ApiSuccess<AuthUser>>(
     '/users/me',
-    {
-      method: 'GET',
-    },
+    { method: 'GET' },
     accessToken,
   );
 
@@ -162,9 +274,7 @@ export async function logoutFromBackend(
 }
 
 export async function signOutFromGoogle(): Promise<void> {
-  if (Platform.OS === 'web') {
-    return;
-  }
+  if (Platform.OS === 'web') return;
 
   try {
     await GoogleSignin.signOut();

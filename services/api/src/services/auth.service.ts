@@ -173,16 +173,16 @@ export async function registerWithEmail(
 export async function verifyEmailOtp(email: string, otp: string) {
   const user = await UserModel.findOne({
     email: email.toLowerCase().trim(),
-  }).select(
-    '+emailVerificationOtpHash +emailVerificationOtpExpiresAt',
-  ).exec();
+  })
+    .select('+emailVerificationOtpHash +emailVerificationOtpExpiresAt')
+    .exec();
 
   if (!user) {
     throw new Error('INVALID_OR_EXPIRED_OTP');
   }
 
   if (user.emailVerifiedAt) {
-    return { email: user.email };
+    throw new Error('EMAIL_ALREADY_VERIFIED');
   }
 
   if (
@@ -212,9 +212,14 @@ export async function verifyEmailOtp(email: string, otp: string) {
 
   await user.save();
 
-  return { email: user.email };
+  return {
+    id: user._id.toString(),
+    email: user.email,
+    name: user.name,
+    picture: user.picture,
+    createdAt: user.createdAt,
+  };
 }
-
 export async function resendVerificationOtp(email: string) {
   const user = await UserModel.findOne({
     email: email.toLowerCase().trim(),

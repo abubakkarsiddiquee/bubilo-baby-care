@@ -1,4 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
+import { ensureFamilyForUser } from '../services/family.service.js';
 
 import {
   authenticateWithGoogle,
@@ -78,6 +79,10 @@ function handleAuthError(
       status: 403,
       message: 'Please verify your email before signing in.',
     },
+    EMAIL_ALREADY_VERIFIED: {
+      status: 409,
+      message: 'This email has already been verified. Please sign in.',
+    },
     INVALID_OR_EXPIRED_OTP: {
       status: 400,
       message: 'The verification code is invalid or expired.',
@@ -151,6 +156,7 @@ async function createAuthResponse(user: {
   picture?: string | null;
   createdAt?: Date;
 }, res: Response) {
+  await ensureFamilyForUser(user.id);
   const accessToken = await createAccessToken({
     userId: user.id,
     email: user.email,
@@ -233,13 +239,8 @@ export async function verifyEmailController(
       return;
     }
 
-    const result = await verifyEmailOtp(email, otp);
-
-    res.status(200).json({
-      success: true,
-      data: result,
-      message: 'Email verified successfully. You can now sign in.',
-    });
+    const user = await verifyEmailOtp(email, otp);
+    await createAuthResponse(user, res);
   } catch (error) {
     handleAuthError(error, res, next);
   }

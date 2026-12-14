@@ -1,5 +1,4 @@
 
-import mongoose from 'mongoose';
 import type { RequestHandler } from 'express';
 
 import {
@@ -7,6 +6,8 @@ import {
   idSchema,
   updateBabySchema,
 } from '@bubilo/shared';
+
+import type { AuthenticatedRequest } from '../middlewares/auth.middleware.js';
 
 import {
   archiveBaby,
@@ -16,12 +17,34 @@ import {
   updateBaby,
 } from '../services/baby.service.js';
 
+function getFamilyId(req: Parameters<RequestHandler>[0]): string | null {
+  const familyId = (req as AuthenticatedRequest).familyId;
+  return familyId ?? null;
+}
+
+function sendFamilyError(res: Parameters<RequestHandler>[1]) {
+  return res.status(403).json({
+    success: false,
+    error: {
+      code: 'FAMILY_MEMBERSHIP_REQUIRED',
+      message: 'An active family membership is required.',
+    },
+  });
+}
+
 // Create a baby profile.
 export const createBabyController: RequestHandler = async (
   req,
   res,
   next,
 ) => {
+  const familyId = getFamilyId(req);
+
+  if (!familyId) {
+    sendFamilyError(res);
+    return;
+  }
+
   const result = createBabySchema.safeParse(req.body);
 
   if (!result.success) {
@@ -40,13 +63,13 @@ export const createBabyController: RequestHandler = async (
   }
 
   try {
-    const baby = await createBaby(result.data);
+    const baby = await createBaby(familyId, result.data);
 
     res.status(201).json({
       success: true,
       message: 'Baby profile created successfully.',
       data: {
-        id: baby.id,
+        id: baby._id.toString(),
         familyId: baby.familyId,
         name: baby.name,
         dateOfBirth: baby.dateOfBirth.toISOString(),
@@ -64,27 +87,21 @@ export const createBabyController: RequestHandler = async (
   }
 };
 
-// Get all babies belonging to a family.
+// Get all babies belonging to the authenticated user's family.
 export const getBabiesController: RequestHandler = async (
   req,
   res,
   next,
 ) => {
-  const familyIdResult = idSchema.safeParse(req.params.familyId);
+  const familyId = getFamilyId(req);
 
-  if (!familyIdResult.success) {
-    res.status(400).json({
-      success: false,
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'Invalid family ID.',
-      },
-    });
+  if (!familyId) {
+    sendFamilyError(res);
     return;
   }
 
   try {
-    const babies = await getBabiesByFamily(familyIdResult.data);
+    const babies = await getBabiesByFamily(familyId);
 
     res.status(200).json({
       success: true,
@@ -102,29 +119,31 @@ export const getBabyByIdController: RequestHandler = async (
   res,
   next,
 ) => {
-  const familyIdResult = idSchema.safeParse(req.params.familyId);
-  const babyIdParam = req.params.babyId;
+  const familyId = getFamilyId(req);
 
-  const babyId =
-    typeof babyIdParam === 'string' ? babyIdParam : undefined;
+  if (!familyId) {
+    sendFamilyError(res);
+    return;
+  }
 
-  if (
-    !familyIdResult.success ||
-    !babyId ||
-    !mongoose.isValidObjectId(babyId)
-  ) {
+  const babyIdResult = idSchema.safeParse(req.params.babyId);
+
+  if (!babyIdResult.success) {
     res.status(400).json({
       success: false,
       error: {
         code: 'VALIDATION_ERROR',
-        message: 'Invalid family ID or baby ID.',
+        message: 'Invalid baby ID.',
       },
     });
     return;
   }
 
   try {
-    const baby = await getBabyById(familyIdResult.data, babyId);
+    const baby = await getBabyById(
+      familyId,
+      babyIdResult.data,
+    );
 
     if (!baby) {
       res.status(404).json({
@@ -152,24 +171,22 @@ export const updateBabyController: RequestHandler = async (
   res,
   next,
 ) => {
-  const familyIdResult = idSchema.safeParse(req.params.familyId);
-  const babyIdParam = req.params.babyId;
+  const familyId = getFamilyId(req);
 
-  const babyId =
-    typeof babyIdParam === 'string' ? babyIdParam : undefined;
+  if (!familyId) {
+    sendFamilyError(res);
+    return;
+  }
 
+  const babyIdResult = idSchema.safeParse(req.params.babyId);
   const result = updateBabySchema.safeParse(req.body);
 
-  if (
-    !familyIdResult.success ||
-    !babyId ||
-    !mongoose.isValidObjectId(babyId)
-  ) {
+  if (!babyIdResult.success) {
     res.status(400).json({
       success: false,
       error: {
         code: 'VALIDATION_ERROR',
-        message: 'Invalid family ID or baby ID.',
+        message: 'Invalid baby ID.',
       },
     });
     return;
@@ -192,8 +209,8 @@ export const updateBabyController: RequestHandler = async (
 
   try {
     const baby = await updateBaby(
-      familyIdResult.data,
-      babyId,
+      familyId,
+      babyIdResult.data,
       result.data,
     );
 
@@ -224,29 +241,31 @@ export const archiveBabyController: RequestHandler = async (
   res,
   next,
 ) => {
-  const familyIdResult = idSchema.safeParse(req.params.familyId);
-  const babyIdParam = req.params.babyId;
+  const familyId = getFamilyId(req);
 
-  const babyId =
-    typeof babyIdParam === 'string' ? babyIdParam : undefined;
+  if (!familyId) {
+    sendFamilyError(res);
+    return;
+  }
 
-  if (
-    !familyIdResult.success ||
-    !babyId ||
-    !mongoose.isValidObjectId(babyId)
-  ) {
+  const babyIdResult = idSchema.safeParse(req.params.babyId);
+
+  if (!babyIdResult.success) {
     res.status(400).json({
       success: false,
       error: {
         code: 'VALIDATION_ERROR',
-        message: 'Invalid family ID or baby ID.',
+        message: 'Invalid baby ID.',
       },
     });
     return;
   }
 
   try {
-    const baby = await archiveBaby(familyIdResult.data, babyId);
+    const baby = await archiveBaby(
+      familyId,
+      babyIdResult.data,
+    );
 
     if (!baby) {
       res.status(404).json({

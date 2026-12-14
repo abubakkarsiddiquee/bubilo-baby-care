@@ -1,12 +1,10 @@
-
 import { Schema, model } from 'mongoose';
 
 const userSchema = new Schema(
   {
     googleSub: {
       type: String,
-      unique: true,
-      sparse: true,
+      default: undefined,
     },
 
     email: {
@@ -74,6 +72,16 @@ const userSchema = new Schema(
   {
     timestamps: true,
     versionKey: false,
+  },
+);
+
+userSchema.index(
+  { googleSub: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      googleSub: { $type: 'string' },
+    },
   },
 );
 
