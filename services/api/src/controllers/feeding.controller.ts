@@ -1,7 +1,15 @@
 
-import type { RequestHandler } from 'express';
 import mongoose from 'mongoose';
-import { createFeedingSchema, idSchema, updateFeedingSchema } from '@bubilo/shared';
+import type { Request, RequestHandler } from 'express';
+
+import type { AuthenticatedRequest } from '../middlewares/auth.middleware.js';
+
+import {
+  createFeedingSchema,
+  idSchema,
+  updateFeedingSchema,
+} from '@bubilo/shared';
+
 import {
   createFeeding,
   getFeedingById,
@@ -10,11 +18,33 @@ import {
   deleteFeeding,
 } from '../services/feeding.service.js';
 
+function getFamilyId(req: Request): string | null {
+  const authenticatedRequest = req as AuthenticatedRequest;
+  return authenticatedRequest.familyId ?? null;
+}
+
+function familyMembershipRequired(res: Parameters<RequestHandler>[1]) {
+  res.status(403).json({
+    success: false,
+    error: {
+      code: 'FAMILY_MEMBERSHIP_REQUIRED',
+      message: 'An active family membership is required.',
+    },
+  });
+}
+
 export const createFeedingController: RequestHandler = async (
   req,
   res,
   next,
 ) => {
+  const familyId = getFamilyId(req);
+
+  if (!familyId) {
+    familyMembershipRequired(res);
+    return;
+  }
+
   const result = createFeedingSchema.safeParse(req.body);
 
   if (!result.success) {
@@ -33,7 +63,18 @@ export const createFeedingController: RequestHandler = async (
   }
 
   try {
-    const feeding = await createFeeding(result.data);
+    const feeding = await createFeeding(familyId, result.data);
+
+    if (!feeding) {
+      res.status(404).json({
+        success: false,
+        error: {
+          code: 'BABY_NOT_FOUND',
+          message: 'Baby not found.',
+        },
+      });
+      return;
+    }
 
     res.status(201).json({
       success: true,
@@ -59,6 +100,13 @@ export const getFeedingsController: RequestHandler = async (
   res,
   next,
 ) => {
+  const familyId = getFamilyId(req);
+
+  if (!familyId) {
+    familyMembershipRequired(res);
+    return;
+  }
+
   const babyIdResult = idSchema.safeParse(req.params.babyId);
 
   if (!babyIdResult.success) {
@@ -114,10 +162,22 @@ export const getFeedingsController: RequestHandler = async (
 
   try {
     const feedings = await getFeedingsByBaby(
+      familyId,
       babyIdResult.data,
       startDate,
       endDate,
     );
+
+    if (!feedings) {
+      res.status(404).json({
+        success: false,
+        error: {
+          code: 'BABY_NOT_FOUND',
+          message: 'Baby not found.',
+        },
+      });
+      return;
+    }
 
     res.status(200).json({
       success: true,
@@ -143,6 +203,13 @@ export const getFeedingByIdController: RequestHandler = async (
   res,
   next,
 ) => {
+  const familyId = getFamilyId(req);
+
+  if (!familyId) {
+    familyMembershipRequired(res);
+    return;
+  }
+
   const babyIdResult = idSchema.safeParse(req.params.babyId);
   const feedingIdParam = req.params.feedingId;
 
@@ -166,6 +233,7 @@ export const getFeedingByIdController: RequestHandler = async (
 
   try {
     const feeding = await getFeedingById(
+      familyId,
       babyIdResult.data,
       feedingId,
     );
@@ -199,12 +267,18 @@ export const getFeedingByIdController: RequestHandler = async (
   }
 };
 
-
 export const updateFeedingController: RequestHandler = async (
   req,
   res,
   next,
 ) => {
+  const familyId = getFamilyId(req);
+
+  if (!familyId) {
+    familyMembershipRequired(res);
+    return;
+  }
+
   const babyIdResult = idSchema.safeParse(req.params.babyId);
   const feedingIdParam = req.params.feedingId;
 
@@ -245,6 +319,7 @@ export const updateFeedingController: RequestHandler = async (
 
   try {
     const feeding = await updateFeeding(
+      familyId,
       babyIdResult.data,
       feedingId,
       result.data,
@@ -285,6 +360,13 @@ export const deleteFeedingController: RequestHandler = async (
   res,
   next,
 ) => {
+  const familyId = getFamilyId(req);
+
+  if (!familyId) {
+    familyMembershipRequired(res);
+    return;
+  }
+
   const babyIdResult = idSchema.safeParse(req.params.babyId);
   const feedingIdParam = req.params.feedingId;
 
@@ -308,6 +390,7 @@ export const deleteFeedingController: RequestHandler = async (
 
   try {
     const feeding = await deleteFeeding(
+      familyId,
       babyIdResult.data,
       feedingId,
     );
@@ -334,4 +417,3 @@ export const deleteFeedingController: RequestHandler = async (
     next(error);
   }
 };
-

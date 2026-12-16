@@ -1,6 +1,10 @@
 
 import { Router } from 'express';
 import { createFeedingSchema } from '@bubilo/shared';
+
+import { requireAuth } from '../middlewares/auth.middleware.js';
+import { requireFamily } from '../middlewares/family.middleware.js';
+
 import {
   createFeedingController,
   getFeedingByIdController,
@@ -11,10 +15,11 @@ import {
 
 export const feedingRouter = Router();
 
-// Create a feeding record.
+// All feeding endpoints require authentication and active family membership.
+feedingRouter.use(requireAuth, requireFamily);
+
 feedingRouter.post('/', createFeedingController);
 
-// Validate without saving.
 feedingRouter.post('/validate', (req, res) => {
   const result = createFeedingSchema.safeParse(req.body);
 
@@ -34,28 +39,12 @@ feedingRouter.post('/validate', (req, res) => {
 
   return res.status(200).json({
     success: true,
-    message: 'Feeding record validation successful.',
+    message: 'Feeding validation successful.',
     data: result.data,
   });
 });
 
-// Update a feeding record.
-feedingRouter.patch(
-  '/:babyId/:feedingId',
-  updateFeedingController,
-);
-
-// Delete a feeding record.
-feedingRouter.delete(
-  '/:babyId/:feedingId',
-  deleteFeedingController,
-);
-
-// Get one feeding record.
-feedingRouter.get(
-  '/:babyId/:feedingId',
-  getFeedingByIdController,
-);
-
-// Get all feeding records for a baby.
+feedingRouter.patch('/:babyId/:feedingId', updateFeedingController);
+feedingRouter.delete('/:babyId/:feedingId', deleteFeedingController);
+feedingRouter.get('/:babyId/:feedingId', getFeedingByIdController);
 feedingRouter.get('/:babyId', getFeedingsController);
