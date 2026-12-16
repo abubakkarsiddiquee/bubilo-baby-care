@@ -1,5 +1,6 @@
 
 import { useCallback, useState } from 'react';
+
 import {
   ActivityIndicator,
   Alert,
@@ -8,14 +9,20 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   TextInput,
   View,
 } from 'react-native';
+
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+
+import {
+  useFocusEffect,
+  useLocalSearchParams,
+  useRouter,
+} from 'expo-router';
 
 import { getTokens } from '@/lib/storage/token-storage';
+
 import { getBabies } from '@/features/babies/baby-service';
 import type { BabyProfile } from '@/features/babies/baby-types';
 
@@ -32,19 +39,18 @@ import {
   type FeedingType,
 } from '@/features/feedings/feeding-types';
 
-const COLORS = {
-  primary: '#A9C9E2',
-  primaryDark: '#648EAF',
-  lavender: '#DCD4F0',
-  background: '#F3F0FA',
-  white: '#FFFFFF',
-  text: '#45415F',
-  muted: '#858198',
-  border: '#E8E3F1',
-  danger: '#D66B78',
-  paleBlue: '#EAF3FA',
-  paleLavender: '#F0ECF8',
-};
+import {
+  AppButton,
+  AppCard,
+  AppText,
+} from '@/components/ui';
+
+import {
+  colors,
+  spacing,
+  radius,
+  typography,
+} from '@/theme';
 
 const TYPE_LABELS: Record<FeedingType, string> = {
   formula: 'Formula',
@@ -190,7 +196,10 @@ export default function FeedingTrackerScreen() {
         parsedAmount <= 0 ||
         parsedAmount > 2000)
     ) {
-      Alert.alert('Invalid amount', 'Enter an amount between 0 and 2000 ml.');
+      Alert.alert(
+        'Invalid amount',
+        'Enter an amount between 0 and 2000 ml.',
+      );
       return;
     }
 
@@ -281,8 +290,14 @@ export default function FeedingTrackerScreen() {
   if (loading && !baby) {
     return (
       <SafeAreaView style={styles.centered}>
-        <ActivityIndicator size="large" color={COLORS.primaryDark} />
-        <Text style={styles.loadingText}>Loading feeding tracker...</Text>
+        <ActivityIndicator size="large" color={colors.primary} />
+
+        <AppText
+          color="textSecondary"
+          style={styles.loadingText}
+        >
+          Loading feeding tracker...
+        </AppText>
       </SafeAreaView>
     );
   }
@@ -290,12 +305,25 @@ export default function FeedingTrackerScreen() {
   if (error && !baby) {
     return (
       <SafeAreaView style={styles.centered}>
-        <Text style={styles.errorText}>{error}</Text>
-        <Pressable style={styles.primaryButton} onPress={() => void loadData()}>
-          <Text style={styles.primaryButtonText}>Try again</Text>
-        </Pressable>
-        <Pressable onPress={() => router.back()}>
-          <Text style={styles.backText}>Go back</Text>
+        <AppText
+          color="danger"
+          style={styles.errorText}
+        >
+          {error}
+        </AppText>
+
+        <AppButton
+          title="Try again"
+          onPress={() => void loadData()}
+        />
+
+        <Pressable
+          onPress={() => router.back()}
+          style={styles.backLink}
+        >
+          <AppText color="primary" variant="label">
+            Go back
+          </AppText>
         </Pressable>
       </SafeAreaView>
     );
@@ -312,60 +340,109 @@ export default function FeedingTrackerScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
+          {/* Header */}
           <View style={styles.header}>
-            <Pressable onPress={() => router.back()} style={styles.backButton}>
-              <Text style={styles.backButtonText}>‹</Text>
+            <Pressable
+              onPress={() => router.back()}
+              style={styles.backButton}
+            >
+              <AppText variant="heading" color="primary">
+                ‹
+              </AppText>
             </Pressable>
 
             <View style={styles.headerText}>
-              <Text style={styles.eyebrow}>BUBILO CARE</Text>
-              <Text style={styles.title}>Feeding Tracker</Text>
-              <Text style={styles.subtitle}>
+              <AppText variant="label" color="accentDark">
+                BUBILO CARE
+              </AppText>
+
+              <AppText variant="heading">
+                Feeding Tracker
+              </AppText>
+
+              <AppText variant="caption" color="textSecondary">
                 {baby?.name ?? 'Baby'} · Daily feeding activity
-              </Text>
+              </AppText>
             </View>
           </View>
 
-          <View style={styles.summaryCard}>
-            <Text style={styles.summaryEyebrow}>TODAY'S SUMMARY</Text>
+          {/* Daily summary */}
+          <AppCard style={styles.summaryCard}>
+            <AppText variant="label" color="textSecondary">
+              TODAY'S SUMMARY
+            </AppText>
 
             <View style={styles.summaryRow}>
               <View style={styles.summaryMetric}>
-                <Text style={styles.summaryNumber}>{records.length}</Text>
-                <Text style={styles.summaryLabel}>Feedings</Text>
+                <AppText
+                  variant="heading"
+                  color="primary"
+                  style={styles.summaryNumber}
+                  tabularNums
+                >
+                  {records.length}
+                </AppText>
+
+                <AppText variant="caption" color="textSecondary">
+                  Feedings
+                </AppText>
               </View>
 
               <View style={styles.summaryDivider} />
 
               <View style={styles.summaryMetric}>
-                <Text style={styles.summaryNumber}>{totalAmount}</Text>
-                <Text style={styles.summaryLabel}>Total ml</Text>
+                <AppText
+                  variant="heading"
+                  color="primary"
+                  style={styles.summaryNumber}
+                  tabularNums
+                >
+                  {totalAmount}
+                </AppText>
+
+                <AppText variant="caption" color="textSecondary">
+                  Total ml
+                </AppText>
               </View>
             </View>
 
-            <Text style={styles.summaryDate}>{today}</Text>
-          </View>
+            <AppText
+              variant="caption"
+              color="accentDark"
+              style={styles.summaryDate}
+            >
+              {today}
+            </AppText>
+          </AppCard>
 
+          {/* History heading */}
           <View style={styles.sectionHeader}>
-            <View>
-              <Text style={styles.sectionTitle}>Feeding history</Text>
-              <Text style={styles.sectionSubtitle}>
+            <View style={styles.sectionInfo}>
+              <AppText variant="title">
+                Feeding history
+              </AppText>
+
+              <AppText variant="caption" color="textSecondary">
                 Records for today
-              </Text>
+              </AppText>
             </View>
 
-            <Pressable style={styles.addButton} onPress={openNewForm}>
-              <Text style={styles.addButtonText}>+ Add feeding</Text>
-            </Pressable>
+            <AppButton
+              title="+ Add feeding"
+              onPress={openNewForm}
+            />
           </View>
 
+          {/* Add/Edit form */}
           {formVisible && (
-            <View style={styles.formCard}>
-              <Text style={styles.formTitle}>
+            <AppCard style={styles.formCard}>
+              <AppText variant="subtitle" style={styles.formTitle}>
                 {editingId ? 'Edit feeding' : 'New feeding'}
-              </Text>
+              </AppText>
 
-              <Text style={styles.fieldLabel}>Feeding type</Text>
+              <AppText variant="label" style={styles.fieldLabel}>
+                Feeding type
+              </AppText>
 
               <View style={styles.typeGrid}>
                 {FEEDING_TYPES.map((type) => {
@@ -380,116 +457,147 @@ export default function FeedingTrackerScreen() {
                         selected && styles.typeOptionSelected,
                       ]}
                     >
-                      <Text
-                        style={[
-                          styles.typeOptionText,
-                          selected && styles.typeOptionTextSelected,
-                        ]}
+                      <AppText
+                        variant="label"
+                        color={selected ? 'primary' : 'textSecondary'}
                       >
                         {TYPE_LABELS[type]}
-                      </Text>
+                      </AppText>
                     </Pressable>
                   );
                 })}
               </View>
 
-              <Text style={styles.fieldLabel}>Amount (ml)</Text>
+              <AppText variant="label" style={styles.fieldLabel}>
+                Amount (ml)
+              </AppText>
+
               <TextInput
                 style={styles.input}
                 value={amount}
                 onChangeText={setAmount}
                 placeholder="Enter amount"
-                placeholderTextColor={COLORS.muted}
+                placeholderTextColor={colors.textSecondary}
                 keyboardType="decimal-pad"
+                selectionColor={colors.primary}
               />
 
-              <Text style={styles.fieldLabel}>Notes (optional)</Text>
+              <AppText variant="label" style={styles.fieldLabel}>
+                Notes (optional)
+              </AppText>
+
               <TextInput
                 style={[styles.input, styles.notesInput]}
                 value={notes}
                 onChangeText={setNotes}
                 placeholder="Add a note..."
-                placeholderTextColor={COLORS.muted}
+                placeholderTextColor={colors.textSecondary}
                 multiline
                 maxLength={500}
                 textAlignVertical="top"
+                selectionColor={colors.primary}
               />
 
               <View style={styles.formActions}>
-                <Pressable style={styles.cancelButton} onPress={resetForm}>
-                  <Text style={styles.cancelButtonText}>Cancel</Text>
-                </Pressable>
-
-                <Pressable
-                  style={[
-                    styles.primaryButton,
-                    saving && styles.disabledButton,
-                  ]}
-                  onPress={() => void handleSave()}
+                <AppButton
+                  title="Cancel"
+                  variant="ghost"
+                  onPress={resetForm}
                   disabled={saving}
-                >
-                  {saving ? (
-                    <ActivityIndicator color={COLORS.white} />
-                  ) : (
-                    <Text style={styles.primaryButtonText}>
-                      {editingId ? 'Save changes' : 'Save feeding'}
-                    </Text>
-                  )}
-                </Pressable>
+                />
+
+                <AppButton
+                  title={editingId ? 'Save changes' : 'Save feeding'}
+                  onPress={() => void handleSave()}
+                  loading={saving}
+                  style={styles.saveButton}
+                />
               </View>
-            </View>
+            </AppCard>
           )}
 
-          {error ? <Text style={styles.inlineError}>{error}</Text> : null}
+          {/* Inline error */}
+          {error ? (
+            <AppText
+              color="danger"
+              style={styles.inlineError}
+            >
+              {error}
+            </AppText>
+          ) : null}
 
+          {/* Loading records */}
           {loading ? (
             <ActivityIndicator
               style={styles.listLoader}
-              color={COLORS.primaryDark}
+              color={colors.primary}
             />
           ) : records.length === 0 ? (
-            <View style={styles.emptyCard}>
+            /* Empty state */
+            <AppCard style={styles.emptyCard}>
               <View style={styles.emptyIcon}>
-                <Text style={styles.emptyIconText}>+</Text>
+                <AppText variant="heading" color="primary">
+                  +
+                </AppText>
               </View>
-              <Text style={styles.emptyTitle}>No feedings recorded yet</Text>
-              <Text style={styles.emptyDescription}>
-                Add your first feeding record to start tracking today's activity.
-              </Text>
-              <Pressable
-                style={styles.primaryButton}
-                onPress={openNewForm}
+
+              <AppText variant="subtitle">
+                No feedings recorded yet
+              </AppText>
+
+              <AppText
+                color="textSecondary"
+                style={styles.emptyDescription}
               >
-                <Text style={styles.primaryButtonText}>Add first feeding</Text>
-              </Pressable>
-            </View>
+                Add your first feeding record to start tracking today's activity.
+              </AppText>
+
+              <AppButton
+                title="Add first feeding"
+                onPress={openNewForm}
+              />
+            </AppCard>
           ) : (
+            /* Feeding records */
             <View style={styles.historyList}>
               {records.map((record) => (
-                <View key={record.id} style={styles.recordCard}>
+                <AppCard
+                  key={record.id}
+                  style={styles.recordCard}
+                >
                   <View style={styles.recordTop}>
                     <View style={styles.recordTypeContainer}>
                       <View style={styles.recordDot} />
-                      <Text style={styles.recordType}>
+
+                      <AppText variant="label">
                         {TYPE_LABELS[record.feedingType]}
-                      </Text>
+                      </AppText>
                     </View>
 
-                    <Text style={styles.recordTime}>
+                    <AppText
+                      variant="caption"
+                      color="textSecondary"
+                    >
                       {formatTime(record.fedAt)}
-                    </Text>
+                    </AppText>
                   </View>
 
                   <View style={styles.recordBottom}>
-                    <View>
-                      <Text style={styles.recordAmount}>
+                    <View style={styles.recordDetails}>
+                      <AppText variant="subtitle">
                         {record.amountMl !== undefined
                           ? `${record.amountMl} ml`
                           : 'Amount not recorded'}
-                      </Text>
+                      </AppText>
 
                       {record.notes ? (
-                        <Text style={styles.recordNotes}>{record.notes}</Text>
+                        <AppText
+                          variant="caption"
+                          color="textSecondary"
+                          style={styles.recordNotes}
+                        >
+                          {record.notes}
+                        </AppText>
                       ) : null}
                     </View>
 
@@ -498,25 +606,39 @@ export default function FeedingTrackerScreen() {
                         onPress={() => openEditForm(record)}
                         style={styles.actionButton}
                       >
-                        <Text style={styles.editText}>Edit</Text>
+                        <AppText
+                          variant="label"
+                          color="primary"
+                        >
+                          Edit
+                        </AppText>
                       </Pressable>
 
                       <Pressable
                         onPress={() => confirmDelete(record)}
                         style={styles.actionButton}
                       >
-                        <Text style={styles.deleteText}>Delete</Text>
+                        <AppText
+                          variant="label"
+                          color="danger"
+                        >
+                          Delete
+                        </AppText>
                       </Pressable>
                     </View>
                   </View>
-                </View>
+                </AppCard>
               ))}
             </View>
           )}
 
-          <Text style={styles.footer}>
+          <AppText
+            variant="caption"
+            color="textSecondary"
+            style={styles.footer}
+          >
             Every little moment matters.
-          </Text>
+          </AppText>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -527,359 +649,251 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
+
   screen: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: colors.background,
   },
+
   content: {
-    padding: 20,
-    paddingBottom: 40,
+    padding: spacing.xl,
+    paddingBottom: spacing['5xl'],
   },
+
   centered: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: COLORS.background,
-    padding: 24,
+    backgroundColor: colors.background,
+    padding: spacing['2xl'],
   },
+
   loadingText: {
-    marginTop: 12,
-    color: COLORS.muted,
-    fontSize: 14,
+    marginTop: spacing.md,
   },
+
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 24,
+    marginBottom: spacing['2xl'],
   },
+
   backButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: COLORS.white,
+    width: 44,
+    height: 44,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 14,
+    marginRight: spacing.md,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.border,
   },
-  backButtonText: {
-    fontSize: 32,
-    lineHeight: 36,
-    color: COLORS.text,
-  },
+
   headerText: {
     flex: 1,
+    gap: spacing.xs,
   },
-  eyebrow: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1.5,
-    color: COLORS.primaryDark,
-    marginBottom: 4,
-  },
-  title: {
-    fontSize: 25,
-    fontWeight: '800',
-    color: COLORS.text,
-  },
-  subtitle: {
-    fontSize: 13,
-    color: COLORS.muted,
-    marginTop: 3,
-  },
+
   summaryCard: {
-    backgroundColor: COLORS.white,
-    borderRadius: 22,
-    padding: 22,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    marginBottom: 28,
+    padding: spacing['2xl'],
+    marginBottom: spacing['2xl'],
   },
-  summaryEyebrow: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1,
-    color: COLORS.muted,
-  },
+
   summaryRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 20,
+    marginTop: spacing.xl,
   },
+
   summaryMetric: {
     flex: 1,
   },
+
   summaryNumber: {
-    fontSize: 34,
-    fontWeight: '800',
-    color: COLORS.text,
+    fontSize: typography.sizes['4xl'],
   },
-  summaryLabel: {
-    color: COLORS.muted,
-    fontSize: 13,
-    marginTop: 4,
-  },
+
   summaryDivider: {
     width: 1,
     height: 48,
-    backgroundColor: COLORS.border,
-    marginHorizontal: 18,
+    backgroundColor: colors.border,
+    marginHorizontal: spacing.lg,
   },
+
   summaryDate: {
-    marginTop: 18,
-    color: COLORS.primaryDark,
-    fontSize: 12,
-    fontWeight: '600',
+    marginTop: spacing.lg,
   },
+
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 16,
+    marginBottom: spacing.lg,
+    gap: spacing.sm,
   },
-  sectionTitle: {
-    fontSize: 19,
-    fontWeight: '800',
-    color: COLORS.text,
+
+  sectionInfo: {
+    flex: 1,
+    gap: spacing.xs,
   },
-  sectionSubtitle: {
-    color: COLORS.muted,
-    fontSize: 12,
-    marginTop: 4,
-  },
-  addButton: {
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    borderRadius: 13,
-  },
-  addButtonText: {
-    color: COLORS.text,
-    fontSize: 12,
-    fontWeight: '700',
-  },
+
   formCard: {
-    backgroundColor: COLORS.white,
-    padding: 18,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    marginBottom: 20,
+    marginBottom: spacing.xl,
   },
+
   formTitle: {
-    color: COLORS.text,
-    fontSize: 17,
-    fontWeight: '800',
-    marginBottom: 18,
+    marginBottom: spacing.md,
   },
+
   fieldLabel: {
-    color: COLORS.text,
-    fontSize: 13,
-    fontWeight: '700',
-    marginBottom: 9,
-    marginTop: 12,
+    marginTop: spacing.md,
+    marginBottom: spacing.sm,
   },
+
   typeGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: spacing.sm,
   },
+
   typeOption: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 12,
-    backgroundColor: COLORS.paleLavender,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceSecondary,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.border,
   },
+
   typeOptionSelected: {
-    backgroundColor: COLORS.paleBlue,
-    borderColor: COLORS.primaryDark,
+    backgroundColor: colors.accentSurface,
+    borderColor: colors.accent,
   },
-  typeOptionText: {
-    color: COLORS.muted,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  typeOptionTextSelected: {
-    color: COLORS.text,
-    fontWeight: '800',
-  },
+
   input: {
     minHeight: 48,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    backgroundColor: COLORS.background,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    color: COLORS.text,
-    fontSize: 14,
+    borderColor: colors.border,
+    color: colors.text,
+    fontSize: typography.sizes.md,
   },
+
   notesInput: {
     minHeight: 80,
-    paddingTop: 12,
+    paddingTop: spacing.md,
   },
+
   formActions: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
     alignItems: 'center',
-    gap: 10,
-    marginTop: 20,
+    gap: spacing.sm,
+    marginTop: spacing.xl,
   },
-  cancelButton: {
-    paddingHorizontal: 14,
-    paddingVertical: 13,
+
+  saveButton: {
+    minWidth: 140,
   },
-  cancelButtonText: {
-    color: COLORS.muted,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  primaryButton: {
-    backgroundColor: COLORS.primaryDark,
-    paddingHorizontal: 18,
-    paddingVertical: 13,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryButtonText: {
-    color: COLORS.white,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  disabledButton: {
-    opacity: 0.6,
-  },
+
   inlineError: {
-    color: COLORS.danger,
-    fontSize: 13,
-    marginBottom: 12,
+    marginBottom: spacing.md,
   },
+
   listLoader: {
-    marginVertical: 30,
+    marginVertical: spacing['3xl'],
   },
+
   emptyCard: {
-    backgroundColor: COLORS.white,
-    borderRadius: 20,
-    padding: 24,
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    padding: spacing['2xl'],
   },
+
   emptyIcon: {
     width: 54,
     height: 54,
-    borderRadius: 18,
-    backgroundColor: COLORS.paleBlue,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surfaceSecondary,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: spacing.md,
   },
-  emptyIconText: {
-    color: COLORS.primaryDark,
-    fontSize: 30,
-    fontWeight: '400',
-  },
-  emptyTitle: {
-    color: COLORS.text,
-    fontSize: 16,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
+
   emptyDescription: {
-    color: COLORS.muted,
-    fontSize: 13,
-    lineHeight: 20,
     textAlign: 'center',
-    marginTop: 8,
-    marginBottom: 18,
+    lineHeight: 20,
+    marginTop: spacing.sm,
+    marginBottom: spacing.lg,
   },
+
   historyList: {
-    gap: 12,
+    gap: spacing.md,
   },
+
   recordCard: {
-    backgroundColor: COLORS.white,
-    borderRadius: 17,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    padding: spacing.lg,
   },
+
   recordTop: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+
   recordTypeContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: spacing.sm,
   },
+
   recordDot: {
     width: 9,
     height: 9,
-    borderRadius: 5,
-    backgroundColor: COLORS.primaryDark,
+    borderRadius: radius.full,
+    backgroundColor: colors.accent,
   },
-  recordType: {
-    color: COLORS.text,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  recordTime: {
-    color: COLORS.muted,
-    fontSize: 12,
-  },
+
   recordBottom: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-end',
-    marginTop: 14,
+    marginTop: spacing.md,
+    gap: spacing.sm,
   },
-  recordAmount: {
-    color: COLORS.text,
-    fontSize: 17,
-    fontWeight: '800',
+
+  recordDetails: {
+    flex: 1,
   },
+
   recordNotes: {
-    color: COLORS.muted,
-    fontSize: 12,
-    marginTop: 5,
-    maxWidth: 180,
+    marginTop: spacing.xs,
   },
+
   recordActions: {
     flexDirection: 'row',
-    gap: 12,
+    gap: spacing.md,
   },
+
   actionButton: {
-    paddingVertical: 5,
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.xs,
   },
-  editText: {
-    color: COLORS.primaryDark,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  deleteText: {
-    color: COLORS.danger,
-    fontSize: 12,
-    fontWeight: '700',
-  },
+
   errorText: {
-    color: COLORS.danger,
-    fontSize: 14,
-    marginBottom: 18,
     textAlign: 'center',
+    marginBottom: spacing.lg,
   },
-  backText: {
-    color: COLORS.primaryDark,
-    marginTop: 18,
-    fontWeight: '700',
+
+  backLink: {
+    marginTop: spacing.lg,
+    padding: spacing.sm,
   },
+
   footer: {
-    color: COLORS.muted,
-    fontSize: 11,
     textAlign: 'center',
-    marginTop: 30,
+    marginTop: spacing['3xl'],
   },
 });

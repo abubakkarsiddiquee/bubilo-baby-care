@@ -1,3 +1,4 @@
+
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -5,7 +6,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   TextInput,
   View,
 } from 'react-native';
@@ -16,8 +16,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/providers/auth-provider';
 import { getTokens } from '@/lib/storage/token-storage';
 import { createBaby } from '@/features/babies/baby-service';
-
 import type { BabyGender } from '@/features/babies/baby-types';
+
+import { AppButton, AppCard, AppText } from '@/components/ui';
+import { colors, spacing, radius, typography } from '@/theme';
 
 export default function NewBabyScreen() {
   const { user, isLoading } = useAuth();
@@ -36,7 +38,7 @@ export default function NewBabyScreen() {
   if (isLoading) {
     return (
       <View style={styles.loading}>
-        <ActivityIndicator size="large" color="#16A34A" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
@@ -121,7 +123,7 @@ export default function NewBabyScreen() {
         tokens.accessToken,
       );
 
-      router.replace('/');
+      router.replace('/(tabs)');
     } catch (err) {
       setError(
         err instanceof Error
@@ -150,89 +152,121 @@ export default function NewBabyScreen() {
             style={styles.backButton}
             onPress={() => router.back()}
           >
-            <Text style={styles.backText}>‹  Back</Text>
+            <AppText variant="label" color="primary">
+              ‹  Back
+            </AppText>
           </Pressable>
 
-          <Text style={styles.brand}>Bubilo</Text>
-          <Text style={styles.title}>Add Baby Profile</Text>
-          <Text style={styles.subtitle}>
-            Add your baby's information to get started.
-          </Text>
+          <AppText variant="heading" color="primary">
+            Bubilo
+          </AppText>
 
-          <View style={styles.form}>
-            <Text style={styles.label}>Baby's name *</Text>
+          <AppText variant="title" style={styles.title}>
+            Add Baby Profile
+          </AppText>
+
+          <AppText
+            variant="body"
+            color="textSecondary"
+            style={styles.subtitle}
+          >
+            Add your baby's information to get started.
+          </AppText>
+
+          <AppCard style={styles.form}>
+            <AppText variant="label" style={styles.firstLabel}>
+              Baby's name *
+            </AppText>
+
             <TextInput
               style={styles.input}
               placeholder="Enter baby's name"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={colors.textSecondary}
               value={name}
               onChangeText={setName}
               maxLength={100}
             />
 
-            <Text style={styles.label}>Date of birth *</Text>
+            <AppText variant="label" style={styles.label}>
+              Date of birth *
+            </AppText>
+
             <TextInput
               style={styles.input}
               placeholder="YYYY-MM-DD"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={colors.textSecondary}
               value={dateOfBirth}
               onChangeText={setDateOfBirth}
               maxLength={10}
               keyboardType="numbers-and-punctuation"
             />
 
-            <Text style={styles.label}>Gender *</Text>
+            <AppText variant="label" style={styles.label}>
+              Gender *
+            </AppText>
+
             <View style={styles.genderContainer}>
               {([
                 { value: 'male', label: 'Boy' },
                 { value: 'female', label: 'Girl' },
                 { value: 'other', label: 'Other' },
-              ] as const).map((option) => (
-                <Pressable
-                  key={option.value}
-                  style={[
-                    styles.genderOption,
-                    gender === option.value && styles.genderSelected,
-                  ]}
-                  onPress={() => setGender(option.value)}
-                >
-                  <Text
+              ] as const).map((option) => {
+                const selected = gender === option.value;
+
+                return (
+                  <Pressable
+                    key={option.value}
                     style={[
-                      styles.genderText,
-                      gender === option.value && styles.genderTextSelected,
+                      styles.genderOption,
+                      selected && styles.genderSelected,
                     ]}
+                    onPress={() => setGender(option.value)}
                   >
-                    {option.label}
-                  </Text>
-                </Pressable>
-              ))}
+                    <AppText
+                      variant="label"
+                      color={selected ? 'primary' : 'textSecondary'}
+                    >
+                      {option.label}
+                    </AppText>
+                  </Pressable>
+                );
+              })}
             </View>
 
-            <Text style={styles.label}>Birth weight (kg) *</Text>
+            <AppText variant="label" style={styles.label}>
+              Birth weight (kg) *
+            </AppText>
+
             <TextInput
               style={styles.input}
               placeholder="e.g. 3.2"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={colors.textSecondary}
               value={birthWeight}
               onChangeText={setBirthWeight}
               keyboardType="decimal-pad"
             />
 
-            <Text style={styles.label}>Current weight (kg)</Text>
+            <AppText variant="label" style={styles.label}>
+              Current weight (kg)
+            </AppText>
+
             <TextInput
               style={styles.input}
               placeholder="e.g. 4.5"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={colors.textSecondary}
               value={currentWeight}
               onChangeText={setCurrentWeight}
               keyboardType="decimal-pad"
             />
 
-            <Text style={styles.label}>Notes (optional)</Text>
+            <AppText variant="label" style={styles.label}>
+              Notes (optional)
+            </AppText>
+
             <TextInput
               style={[styles.input, styles.notesInput]}
               placeholder="Additional information"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={colors.textSecondary}
               value={notes}
               onChangeText={setNotes}
               multiline
@@ -242,27 +276,19 @@ export default function NewBabyScreen() {
 
             {error && (
               <View style={styles.errorContainer}>
-                <Text style={styles.errorText}>{error}</Text>
+                <AppText color="danger" variant="caption">
+                  {error}
+                </AppText>
               </View>
             )}
 
-            <Pressable
-              style={[
-                styles.submitButton,
-                submitting && styles.submitDisabled,
-              ]}
+            <AppButton
+              title="Create Baby Profile"
               onPress={() => void handleCreateBaby()}
-              disabled={submitting}
-            >
-              {submitting ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <Text style={styles.submitText}>
-                  Create Baby Profile
-                </Text>
-              )}
-            </Pressable>
-          </View>
+              loading={submitting}
+              style={styles.submitButton}
+            />
+          </AppCard>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -275,120 +301,82 @@ const styles = StyleSheet.create({
   },
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.background,
   },
   loading: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: colors.background,
   },
   content: {
-    padding: 22,
-    paddingBottom: 40,
+    padding: spacing.xl,
+    paddingBottom: spacing['5xl'],
   },
   backButton: {
     alignSelf: 'flex-start',
-    paddingVertical: 8,
-    paddingRight: 15,
-    marginBottom: 18,
-  },
-  backText: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#16A34A',
-  },
-  brand: {
-    fontSize: 27,
-    fontWeight: '800',
-    color: '#166534',
+    paddingVertical: spacing.sm,
+    paddingRight: spacing.md,
+    marginBottom: spacing.lg,
   },
   title: {
-    fontSize: 23,
-    fontWeight: '700',
-    color: '#1E293B',
-    marginTop: 23,
+    marginTop: spacing['2xl'],
   },
   subtitle: {
-    fontSize: 13,
-    color: '#64748B',
-    marginTop: 7,
-    lineHeight: 20,
+    marginTop: spacing.sm,
+    lineHeight: 21,
   },
   form: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 18,
-    marginTop: 25,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
+    marginTop: spacing['2xl'],
+  },
+  firstLabel: {
+    marginBottom: spacing.sm,
   },
   label: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#334155',
-    marginBottom: 8,
-    marginTop: 17,
+    marginTop: spacing.lg,
+    marginBottom: spacing.sm,
   },
   input: {
+    minHeight: 48,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 10,
-    paddingHorizontal: 13,
-    paddingVertical: 13,
-    fontSize: 14,
-    color: '#1E293B',
-    backgroundColor: '#FFFFFF',
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    fontSize: typography.sizes.md,
+    color: colors.text,
+    backgroundColor: colors.surface,
   },
   genderContainer: {
     flexDirection: 'row',
-    gap: 9,
+    gap: spacing.sm,
   },
   genderOption: {
     flex: 1,
+    minHeight: 46,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 10,
-    paddingVertical: 12,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingVertical: spacing.md,
     alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
   },
   genderSelected: {
-    backgroundColor: '#DCFCE7',
-    borderColor: '#16A34A',
-  },
-  genderText: {
-    color: '#64748B',
-    fontWeight: '600',
-  },
-  genderTextSelected: {
-    color: '#15803D',
+    backgroundColor: colors.accentSurface,
+    borderColor: colors.accent,
   },
   notesInput: {
-    height: 90,
+    height: 100,
+    textAlignVertical: 'top',
   },
   errorContainer: {
-    backgroundColor: '#FEF2F2',
-    borderRadius: 9,
-    padding: 12,
-    marginTop: 18,
-  },
-  errorText: {
-    fontSize: 13,
-    color: '#DC2626',
-    lineHeight: 19,
+    backgroundColor: '#FDEDEF',
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginTop: spacing.lg,
   },
   submitButton: {
-    backgroundColor: '#16A34A',
-    borderRadius: 10,
-    paddingVertical: 15,
-    alignItems: 'center',
-    marginTop: 24,
-  },
-  submitDisabled: {
-    opacity: 0.6,
-  },
-  submitText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '700',
+    marginTop: spacing['2xl'],
   },
 });

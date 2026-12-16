@@ -34,14 +34,33 @@ type PasswordResetResult = {
   email: string;
 };
 
-function configureGoogleSignIn(): void {
+/**
+ * Loads Google Sign-In only when a Google authentication
+ * action is requested.
+ *
+ * This prevents Expo Go from crashing during app startup
+ * because the native Google Sign-In module is unavailable.
+ */
+async function getGoogleSignin() {
   if (Platform.OS === 'web') {
     throw new Error(
       'Google Sign-In is currently supported on Android and iOS only.',
     );
   }
 
-  if (configured) return;
+  const { GoogleSignin } = await import(
+    '@react-native-google-signin/google-signin'
+  );
+
+  return GoogleSignin;
+}
+
+async function configureGoogleSignIn() {
+  const GoogleSignin = await getGoogleSignin();
+
+  if (configured) {
+    return GoogleSignin;
+  }
 
   if (!WEB_CLIENT_ID) {
     throw new Error('Google Web Client ID is missing.');
@@ -58,6 +77,8 @@ function configureGoogleSignIn(): void {
   });
 
   configured = true;
+
+  return GoogleSignin;
 }
 
 function validateAuthSession(session: AuthSession): AuthSession {
@@ -75,8 +96,12 @@ function validateAuthSession(session: AuthSession): AuthSession {
   return session;
 }
 
+// ============================================
+// Google Authentication
+// ============================================
+
 export async function signInWithGoogle(): Promise<AuthSession | null> {
-  configureGoogleSignIn();
+  const GoogleSignin = await configureGoogleSignIn();
 
   if (Platform.OS === 'android') {
     await GoogleSignin.hasPlayServices({
@@ -86,7 +111,9 @@ export async function signInWithGoogle(): Promise<AuthSession | null> {
 
   const result = await GoogleSignin.signIn();
 
-  if (result.type === 'cancelled') return null;
+  if (result.type === 'cancelled') {
+    return null;
+  }
 
   const idToken =
     result.data.idToken ||
@@ -111,6 +138,23 @@ export async function signInWithGoogle(): Promise<AuthSession | null> {
   return validateAuthSession(response.data);
 }
 
+export async function signOutFromGoogle(): Promise<void> {
+  if (Platform.OS === 'web') {
+    return;
+  }
+
+  try {
+    const GoogleSignin = await getGoogleSignin();
+    await GoogleSignin.signOut();
+  } catch {
+    // Local session cleanup must not depend on Google sign-out.
+  }
+}
+
+// ============================================
+// Email Registration
+// ============================================
+
 export async function registerWithEmail(
   name: string,
   email: string,
@@ -130,6 +174,10 @@ export async function registerWithEmail(
 
   return response.data;
 }
+
+// ============================================
+// Email Verification
+// ============================================
 
 export async function verifyEmail(
   email: string,
@@ -166,6 +214,10 @@ export async function resendVerificationOtp(
   }
 }
 
+// ============================================
+// Email Login
+// ============================================
+
 export async function signInWithEmail(
   email: string,
   password: string,
@@ -184,6 +236,10 @@ export async function signInWithEmail(
 
   return validateAuthSession(response.data);
 }
+
+// ============================================
+// Password Reset
+// ============================================
 
 export async function requestPasswordReset(
   email: string,
@@ -221,6 +277,10 @@ export async function resetPassword(
   return response.data;
 }
 
+// ============================================
+// Session Management
+// ============================================
+
 export async function refreshSession(
   refreshToken: string,
 ): Promise<RefreshedSession> {
@@ -244,6 +304,10 @@ export async function refreshSession(
   return response.data;
 }
 
+// ============================================
+// Current User
+// ============================================
+
 export async function getCurrentUser(
   accessToken: string,
 ): Promise<AuthUser> {
@@ -264,6 +328,10 @@ export async function getCurrentUser(
   return response.data;
 }
 
+// ============================================
+// Backend Logout
+// ============================================
+
 export async function logoutFromBackend(
   refreshToken: string,
 ): Promise<void> {
@@ -271,14 +339,4 @@ export async function logoutFromBackend(
     method: 'POST',
     body: JSON.stringify({ refreshToken }),
   });
-}
-
-export async function signOutFromGoogle(): Promise<void> {
-  if (Platform.OS === 'web') return;
-
-  try {
-    await GoogleSignin.signOut();
-  } catch {
-    // Local session cleanup must not depend on Google sign-out.
-  }
 }

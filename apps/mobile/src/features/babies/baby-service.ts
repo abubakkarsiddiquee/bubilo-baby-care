@@ -14,6 +14,14 @@ type ApiResponse<T> = {
 
 type RawBaby = Record<string, unknown>;
 
+export type UpdateBabyInput = Partial<CreateBabyInput>;
+
+export type ArchiveBabyResult = {
+  id: string;
+  name: string;
+  archivedAt?: string;
+};
+
 function getObjectId(value: unknown): string {
   if (typeof value === 'string' || typeof value === 'number') {
     return String(value);
@@ -57,15 +65,11 @@ function unwrapBaby(value: unknown): RawBaby {
 
 function normalizeBaby(value: unknown): BabyProfile {
   const baby = unwrapBaby(value);
-
   const id = getObjectId(baby.id ?? baby._id);
 
   if (!id || id === '[object Object]') {
     console.error('Invalid baby profile response:', baby);
-
-    throw new Error(
-      'Baby profile was received without a valid ID.',
-    );
+    throw new Error('Baby profile was received without a valid ID.');
   }
 
   return {
@@ -90,6 +94,23 @@ export async function getBabies(
   return response.data.map(normalizeBaby);
 }
 
+export async function getBabyById(
+  babyId: string,
+  accessToken: string,
+): Promise<BabyProfile> {
+  const response = await apiRequest<ApiResponse<unknown>>(
+    `/babies/${encodeURIComponent(babyId)}`,
+    { method: 'GET' },
+    accessToken,
+  );
+
+  if (!response.success || !response.data) {
+    throw new Error('Unable to load baby profile.');
+  }
+
+  return normalizeBaby(response.data);
+}
+
 export async function createBaby(
   input: CreateBabyInput,
   accessToken: string,
@@ -110,9 +131,6 @@ export async function createBaby(
   try {
     return normalizeBaby(response.data);
   } catch {
-    // The server may have saved the baby but returned
-    // an incomplete response. Check the existing profiles
-    // before attempting another POST request.
     const babies = await getBabies(accessToken);
 
     const createdBaby = babies.find(
@@ -133,4 +151,42 @@ export async function createBaby(
       'Baby profile could not be confirmed. Please refresh your baby list before trying again.',
     );
   }
+}
+
+export async function updateBaby(
+  babyId: string,
+  input: UpdateBabyInput,
+  accessToken: string,
+): Promise<BabyProfile> {
+  const response = await apiRequest<ApiResponse<unknown>>(
+    `/babies/${encodeURIComponent(babyId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    },
+    accessToken,
+  );
+
+  if (!response.success || !response.data) {
+    throw new Error('Unable to update baby profile.');
+  }
+
+  return normalizeBaby(response.data);
+}
+
+export async function archiveBaby(
+  babyId: string,
+  accessToken: string,
+): Promise<ArchiveBabyResult> {
+  const response = await apiRequest<ApiResponse<ArchiveBabyResult>>(
+    `/babies/${encodeURIComponent(babyId)}`,
+    { method: 'DELETE' },
+    accessToken,
+  );
+
+  if (!response.success || !response.data) {
+    throw new Error('Unable to archive baby profile.');
+  }
+
+  return response.data;
 }

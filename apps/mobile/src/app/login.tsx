@@ -184,7 +184,7 @@ export default function LoginScreen() {
   }
 
   if (user) {
-    return <Redirect href="/" />;
+    return <Redirect href="/(tabs)" />;
   }
 
   const isSignUp = screen === 'signup';

@@ -1,5 +1,9 @@
+
 import mongoose from 'mongoose';
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler } from 'express';
+
+import type { AuthenticatedRequest } from '../middlewares/auth.middleware.js';
+
 import {
   createCareEventSchema,
   idSchema,
@@ -14,23 +18,121 @@ import {
   deleteCareEvent,
 } from '../services/care-event.service.js';
 
-function getDateRange(date: string): {
+function getFamilyId(req: Request): string | null {
+  const authenticatedRequest = req as AuthenticatedRequest;
+  return authenticatedRequest.familyId ?? null;
+}
+
+/**
+ * Converts a local calendar date in an IANA timezone
+ * into its corresponding UTC start and end boundaries.
+ */
+function getDateRange(
+  date: string,
+  timeZone: string,
+): {
   startDate: Date;
   endDate: Date;
 } | null {
-  const startDate = new Date(`${date}T00:00:00.000Z`);
+  const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
 
-  if (
-    Number.isNaN(startDate.getTime()) ||
-    startDate.toISOString().slice(0, 10) !== date
-  ) {
+  if (!dateMatch) {
     return null;
   }
 
-  const endDate = new Date(startDate);
-  endDate.setUTCDate(endDate.getUTCDate() + 1);
+  const year = Number(dateMatch[1]);
+  const month = Number(dateMatch[2]);
+  const day = Number(dateMatch[3]);
 
-  return { startDate, endDate };
+  const requestedDate = new Date(
+    Date.UTC(year, month - 1, day),
+  );
+
+  if (requestedDate.toISOString().slice(0, 10) !== date) {
+    return null;
+  }
+
+  try {
+    const formatter = new Intl.DateTimeFormat('en-GB', {
+      timeZone,
+      calendar: 'gregory',
+      numberingSystem: 'latn',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    });
+
+    function getUtcTimeForLocalMidnight(
+      utcDate: Date,
+    ): Date {
+      let candidate = utcDate.getTime();
+
+      for (let i = 0; i < 4; i += 1) {
+        const parts = formatter.formatToParts(
+          new Date(candidate),
+        );
+
+        const values = Object.fromEntries(
+          parts.map((part) => [part.type, part.value]),
+        );
+
+        const representedAsUtc = Date.UTC(
+          Number(values.year),
+          Number(values.month) - 1,
+          Number(values.day),
+          Number(values.hour),
+          Number(values.minute),
+          Number(values.second),
+        );
+
+        candidate -= representedAsUtc - candidate;
+      }
+
+      return new Date(candidate);
+    }
+
+    const nextDate = new Date(
+      Date.UTC(year, month - 1, day + 1),
+    );
+
+    return {
+      startDate: getUtcTimeForLocalMidnight(requestedDate),
+      endDate: getUtcTimeForLocalMidnight(nextDate),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Converts a Mongoose CareEvent document into an API response.
+ */
+function serializeCareEvent(event: {
+  id: string;
+  babyId: string;
+  eventType: string;
+  occurredAt: Date;
+  notes?: string | null;
+  hasUrine?: boolean | null;
+  hasStool?: boolean | null;
+  createdAt: Date;
+  updatedAt: Date;
+}) {
+  return {
+    id: event.id,
+    babyId: event.babyId,
+    eventType: event.eventType,
+    occurredAt: event.occurredAt.toISOString(),
+    notes: event.notes ?? undefined,
+    hasUrine: event.hasUrine ?? undefined,
+    hasStool: event.hasStool ?? undefined,
+    createdAt: event.createdAt.toISOString(),
+    updatedAt: event.updatedAt.toISOString(),
+  };
 }
 
 export const createCareEventController: RequestHandler = async (
@@ -38,6 +140,19 @@ export const createCareEventController: RequestHandler = async (
   res,
   next,
 ) => {
+  const familyId = getFamilyId(req);
+
+  if (!familyId) {
+    res.status(403).json({
+      success: false,
+      error: {
+        code: 'FAMILY_MEMBERSHIP_REQUIRED',
+        message: 'An active family membership is required.',
+      },
+    });
+    return;
+  }
+
   const result = createCareEventSchema.safeParse(req.body);
 
   if (!result.success) {
@@ -56,22 +171,23 @@ export const createCareEventController: RequestHandler = async (
   }
 
   try {
-    const event = await createCareEvent(result.data);
+    const event = await createCareEvent(familyId, result.data);
+
+    if (!event) {
+      res.status(404).json({
+        success: false,
+        error: {
+          code: 'BABY_NOT_FOUND',
+          message: 'Baby not found.',
+        },
+      });
+      return;
+    }
 
     res.status(201).json({
       success: true,
       message: 'Care event created successfully.',
-      data: {
-        id: event.id,
-        babyId: event.babyId,
-        eventType: event.eventType,
-        occurredAt: event.occurredAt.toISOString(),
-        notes: event.notes,
-        hasUrine: event.hasUrine,
-        hasStool: event.hasStool,
-        createdAt: event.createdAt.toISOString(),
-        updatedAt: event.updatedAt.toISOString(),
-      },
+      data: serializeCareEvent(event),
     });
   } catch (error) {
     next(error);
@@ -83,8 +199,21 @@ export const getCareEventsController: RequestHandler = async (
   res,
   next,
 ) => {
+  const familyId = getFamilyId(req);
   const babyIdResult = idSchema.safeParse(req.params.babyId);
   const dateParam = req.query.date;
+  const timeZoneParam = req.query.timeZone;
+
+  if (!familyId) {
+    res.status(403).json({
+      success: false,
+      error: {
+        code: 'FAMILY_MEMBERSHIP_REQUIRED',
+        message: 'An active family membership is required.',
+      },
+    });
+    return;
+  }
 
   if (!babyIdResult.success) {
     res.status(400).json({
@@ -101,25 +230,28 @@ export const getCareEventsController: RequestHandler = async (
   let endDate: Date | undefined;
 
   if (dateParam !== undefined) {
-    if (typeof dateParam !== 'string') {
+    if (
+      typeof dateParam !== 'string' ||
+      typeof timeZoneParam !== 'string'
+    ) {
       res.status(400).json({
         success: false,
         error: {
           code: 'VALIDATION_ERROR',
-          message: 'Invalid date parameter.',
+          message: 'Date and timeZone parameters are required.',
         },
       });
       return;
     }
 
-    const range = getDateRange(dateParam);
+    const range = getDateRange(dateParam, timeZoneParam);
 
     if (!range) {
       res.status(400).json({
         success: false,
         error: {
           code: 'VALIDATION_ERROR',
-          message: 'Date must be a valid YYYY-MM-DD date.',
+          message: 'Invalid date or IANA timeZone.',
         },
       });
       return;
@@ -131,24 +263,26 @@ export const getCareEventsController: RequestHandler = async (
 
   try {
     const events = await getCareEventsByBaby(
+      familyId,
       babyIdResult.data,
       startDate,
       endDate,
     );
 
+    if (!events) {
+      res.status(404).json({
+        success: false,
+        error: {
+          code: 'BABY_NOT_FOUND',
+          message: 'Baby not found.',
+        },
+      });
+      return;
+    }
+
     res.status(200).json({
       success: true,
-      data: events.map((event) => ({
-        id: event.id,
-        babyId: event.babyId,
-        eventType: event.eventType,
-        occurredAt: event.occurredAt.toISOString(),
-        notes: event.notes,
-        hasUrine: event.hasUrine,
-        hasStool: event.hasStool,
-        createdAt: event.createdAt.toISOString(),
-        updatedAt: event.updatedAt.toISOString(),
-      })),
+      data: events.map(serializeCareEvent),
     });
   } catch (error) {
     next(error);
@@ -160,11 +294,23 @@ export const getCareEventByIdController: RequestHandler = async (
   res,
   next,
 ) => {
+  const familyId = getFamilyId(req);
   const babyIdResult = idSchema.safeParse(req.params.babyId);
   const eventIdParam = req.params.eventId;
 
   const eventId =
     typeof eventIdParam === 'string' ? eventIdParam : undefined;
+
+  if (!familyId) {
+    res.status(403).json({
+      success: false,
+      error: {
+        code: 'FAMILY_MEMBERSHIP_REQUIRED',
+        message: 'An active family membership is required.',
+      },
+    });
+    return;
+  }
 
   if (
     !babyIdResult.success ||
@@ -183,6 +329,7 @@ export const getCareEventByIdController: RequestHandler = async (
 
   try {
     const event = await getCareEventById(
+      familyId,
       babyIdResult.data,
       eventId,
     );
@@ -200,29 +347,19 @@ export const getCareEventByIdController: RequestHandler = async (
 
     res.status(200).json({
       success: true,
-      data: {
-        id: event.id,
-        babyId: event.babyId,
-        eventType: event.eventType,
-        occurredAt: event.occurredAt.toISOString(),
-        notes: event.notes,
-        hasUrine: event.hasUrine,
-        hasStool: event.hasStool,
-        createdAt: event.createdAt.toISOString(),
-        updatedAt: event.updatedAt.toISOString(),
-      },
+      data: serializeCareEvent(event),
     });
   } catch (error) {
     next(error);
   }
 };
 
-
 export const updateCareEventController: RequestHandler = async (
   req,
   res,
   next,
 ) => {
+  const familyId = getFamilyId(req);
   const babyIdResult = idSchema.safeParse(req.params.babyId);
   const eventIdParam = req.params.eventId;
 
@@ -230,6 +367,17 @@ export const updateCareEventController: RequestHandler = async (
     typeof eventIdParam === 'string' ? eventIdParam : undefined;
 
   const result = updateCareEventSchema.safeParse(req.body);
+
+  if (!familyId) {
+    res.status(403).json({
+      success: false,
+      error: {
+        code: 'FAMILY_MEMBERSHIP_REQUIRED',
+        message: 'An active family membership is required.',
+      },
+    });
+    return;
+  }
 
   if (
     !babyIdResult.success ||
@@ -262,8 +410,8 @@ export const updateCareEventController: RequestHandler = async (
   }
 
   try {
-    // Fetch the existing event before applying updates.
     const existingEvent = await getCareEventById(
+      familyId,
       babyIdResult.data,
       eventId,
     );
@@ -279,14 +427,12 @@ export const updateCareEventController: RequestHandler = async (
       return;
     }
 
-    // Merge existing data with the requested updates.
     const mergedEvent = {
       eventType: result.data.eventType ?? existingEvent.eventType,
       hasUrine: result.data.hasUrine ?? existingEvent.hasUrine,
       hasStool: result.data.hasStool ?? existingEvent.hasStool,
     };
 
-    // Validate the complete event state.
     if (
       mergedEvent.eventType === 'diaper_change' &&
       mergedEvent.hasUrine !== true &&
@@ -296,8 +442,7 @@ export const updateCareEventController: RequestHandler = async (
         success: false,
         error: {
           code: 'VALIDATION_ERROR',
-          message:
-            'A diaper change must include urine, stool, or both.',
+          message: 'A diaper change must include urine, stool, or both.',
         },
       });
       return;
@@ -312,14 +457,14 @@ export const updateCareEventController: RequestHandler = async (
         success: false,
         error: {
           code: 'VALIDATION_ERROR',
-          message:
-            'Diaper details are only allowed for diaper changes.',
+          message: 'Diaper details are only allowed for diaper changes.',
         },
       });
       return;
     }
 
     const event = await updateCareEvent(
+      familyId,
       babyIdResult.data,
       eventId,
       result.data,
@@ -339,17 +484,7 @@ export const updateCareEventController: RequestHandler = async (
     res.status(200).json({
       success: true,
       message: 'Care event updated successfully.',
-      data: {
-        id: event.id,
-        babyId: event.babyId,
-        eventType: event.eventType,
-        occurredAt: event.occurredAt.toISOString(),
-        notes: event.notes,
-        hasUrine: event.hasUrine,
-        hasStool: event.hasStool,
-        createdAt: event.createdAt.toISOString(),
-        updatedAt: event.updatedAt.toISOString(),
-      },
+      data: serializeCareEvent(event),
     });
   } catch (error) {
     next(error);
@@ -361,11 +496,23 @@ export const deleteCareEventController: RequestHandler = async (
   res,
   next,
 ) => {
+  const familyId = getFamilyId(req);
   const babyIdResult = idSchema.safeParse(req.params.babyId);
   const eventIdParam = req.params.eventId;
 
   const eventId =
     typeof eventIdParam === 'string' ? eventIdParam : undefined;
+
+  if (!familyId) {
+    res.status(403).json({
+      success: false,
+      error: {
+        code: 'FAMILY_MEMBERSHIP_REQUIRED',
+        message: 'An active family membership is required.',
+      },
+    });
+    return;
+  }
 
   if (
     !babyIdResult.success ||
@@ -384,6 +531,7 @@ export const deleteCareEventController: RequestHandler = async (
 
   try {
     const event = await deleteCareEvent(
+      familyId,
       babyIdResult.data,
       eventId,
     );

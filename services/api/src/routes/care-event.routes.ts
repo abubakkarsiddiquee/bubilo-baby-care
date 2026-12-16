@@ -2,6 +2,9 @@
 import { Router } from 'express';
 import { createCareEventSchema } from '@bubilo/shared';
 
+import { requireAuth } from '../middlewares/auth.middleware.js';
+import { requireFamily } from '../middlewares/family.middleware.js';
+
 import {
   createCareEventController,
   getCareEventByIdController,
@@ -11,6 +14,10 @@ import {
 } from '../controllers/care-event.controller.js';
 
 export const careEventRouter = Router();
+
+// All care-event endpoints require authentication and
+// an active family membership.
+careEventRouter.use(requireAuth, requireFamily);
 
 // Create a care event.
 careEventRouter.post('/', createCareEventController);

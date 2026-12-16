@@ -1,4 +1,3 @@
-
 {
   "name": "bubilo",
   "version": "1.0.0",
@@ -14,5 +13,8 @@
     "android": "npm run android --workspace=@bubilo/mobile",
     "ios": "npm run ios --workspace=@bubilo/mobile",
     "web": "npm run web --workspace=@bubilo/mobile"
+  },
+  "dependencies": {
+    "react-native-svg": "15.16.0"
   }
 }
