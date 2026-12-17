@@ -40,7 +40,8 @@
         {
           "iosUrlScheme": "com.googleusercontent.apps.120739026166-dfo1la3oeh0n0o88321nehqoprnmbssu"
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

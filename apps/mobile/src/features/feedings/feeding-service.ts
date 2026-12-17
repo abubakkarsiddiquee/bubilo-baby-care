@@ -33,10 +33,16 @@ function normalizeFeeding(record: RawFeeding): FeedingRecord {
 export async function getFeedings(
   babyId: string,
   date: string,
+  timeZone: string,
   accessToken: string,
 ): Promise<FeedingRecord[]> {
+  const query = new URLSearchParams({
+    date,
+    timeZone,
+  });
+
   const response = await apiRequest<ApiResponse<RawFeeding[]>>(
-    `/feedings/${babyId}?date=${encodeURIComponent(date)}`,
+    `/feedings/${babyId}?${query.toString()}`,
     {},
     accessToken,
   );

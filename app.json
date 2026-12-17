@@ -8,6 +8,9 @@
     "owner": "abubakkarsiddiquee",
     "android": {
       "package": "com.abubakkarsiddiquee.bubilo"
-    }
+    },
+    "plugins": [
+      "expo-sharing"
+    ]
   }
 }

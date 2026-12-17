@@ -59,9 +59,8 @@ const TYPE_LABELS: Record<FeedingType, string> = {
   other: 'Other',
 };
 
-function getDhakaDate(): string {
+function getLocalDate(): string {
   const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Dhaka',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -105,7 +104,8 @@ export default function FeedingTrackerScreen() {
   const [amount, setAmount] = useState('');
   const [notes, setNotes] = useState('');
 
-  const today = getDhakaDate();
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const today = getLocalDate();
 
   const loadData = useCallback(async () => {
     if (!babyId) return;
@@ -123,7 +123,7 @@ export default function FeedingTrackerScreen() {
 
       const [babies, feedings] = await Promise.all([
         getBabies(tokens.accessToken),
-        getFeedings(babyId, today, tokens.accessToken),
+        getFeedings(babyId, today, timeZone, tokens.accessToken),
       ]);
 
       const selectedBaby = babies.find((item) => item.id === babyId);
@@ -145,7 +145,7 @@ export default function FeedingTrackerScreen() {
     } finally {
       setLoading(false);
     }
-  }, [babyId, router, today]);
+  }, [babyId, router, today, timeZone]);
 
   useFocusEffect(
     useCallback(() => {
@@ -340,7 +340,6 @@ export default function FeedingTrackerScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Header */}
           <View style={styles.header}>
             <Pressable
               onPress={() => router.back()}
@@ -366,7 +365,6 @@ export default function FeedingTrackerScreen() {
             </View>
           </View>
 
-          {/* Daily summary */}
           <AppCard style={styles.summaryCard}>
             <AppText variant="label" color="textSecondary">
               TODAY'S SUMMARY
@@ -415,7 +413,6 @@ export default function FeedingTrackerScreen() {
             </AppText>
           </AppCard>
 
-          {/* History heading */}
           <View style={styles.sectionHeader}>
             <View style={styles.sectionInfo}>
               <AppText variant="title">
@@ -433,7 +430,6 @@ export default function FeedingTrackerScreen() {
             />
           </View>
 
-          {/* Add/Edit form */}
           {formVisible && (
             <AppCard style={styles.formCard}>
               <AppText variant="subtitle" style={styles.formTitle}>
@@ -516,7 +512,6 @@ export default function FeedingTrackerScreen() {
             </AppCard>
           )}
 
-          {/* Inline error */}
           {error ? (
             <AppText
               color="danger"
@@ -526,14 +521,12 @@ export default function FeedingTrackerScreen() {
             </AppText>
           ) : null}
 
-          {/* Loading records */}
           {loading ? (
             <ActivityIndicator
               style={styles.listLoader}
               color={colors.primary}
             />
           ) : records.length === 0 ? (
-            /* Empty state */
             <AppCard style={styles.emptyCard}>
               <View style={styles.emptyIcon}>
                 <AppText variant="heading" color="primary">
@@ -558,7 +551,6 @@ export default function FeedingTrackerScreen() {
               />
             </AppCard>
           ) : (
-            /* Feeding records */
             <View style={styles.historyList}>
               {records.map((record) => (
                 <AppCard

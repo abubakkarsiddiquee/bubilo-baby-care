@@ -18,6 +18,8 @@ import {
   deleteFeeding,
 } from '../services/feeding.service.js';
 
+import { getDateRange } from '../utils/date-range.js';
+
 function getFamilyId(req: Request): string | null {
   const authenticatedRequest = req as AuthenticatedRequest;
   return authenticatedRequest.familyId ?? null;
@@ -123,41 +125,48 @@ export const getFeedingsController: RequestHandler = async (
   let startDate: Date | undefined;
   let endDate: Date | undefined;
 
-  const date = req.query.date;
+  const dateParam = req.query.date;
+  const timeZoneParam = req.query.timeZone;
 
-  if (date !== undefined) {
-    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      res.status(400).json({
-        success: false,
-        error: {
-          code: 'INVALID_DATE',
-          message: 'Date must use YYYY-MM-DD format.',
-        },
-      });
-      return;
-    }
-
-    const [year, month, day] = date.split('-').map(Number);
-    const calendarDate = new Date(Date.UTC(year, month - 1, day));
-
+  if (dateParam !== undefined) {
     if (
-      calendarDate.getUTCFullYear() !== year ||
-      calendarDate.getUTCMonth() !== month - 1 ||
-      calendarDate.getUTCDate() !== day
+      typeof dateParam !== 'string' ||
+      typeof timeZoneParam !== 'string'
     ) {
       res.status(400).json({
         success: false,
         error: {
-          code: 'INVALID_DATE',
-          message: 'The supplied date does not exist.',
+          code: 'VALIDATION_ERROR',
+          message: 'Date and timeZone parameters are required.',
         },
       });
       return;
     }
 
-    // Default family timezone: Asia/Dhaka (UTC+06:00).
-    startDate = new Date(`${date}T00:00:00+06:00`);
-    endDate = new Date(startDate.getTime() + 24 * 60 * 60 * 1000);
+    const range = getDateRange(dateParam, timeZoneParam);
+
+    if (!range) {
+      res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Invalid date or IANA timeZone.',
+        },
+      });
+      return;
+    }
+
+    startDate = range.startDate;
+    endDate = range.endDate;
+  } else if (timeZoneParam !== undefined) {
+    res.status(400).json({
+      success: false,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'A date parameter is required when timeZone is supplied.',
+      },
+    });
+    return;
   }
 
   try {

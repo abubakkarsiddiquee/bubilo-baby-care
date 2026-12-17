@@ -37,9 +37,8 @@ type BabyFeedingSummary = {
   totalMl: number;
 };
 
-function getDhakaDate(): string {
+function getLocalDate(): string {
   const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Dhaka',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -63,7 +62,8 @@ export default function HomeScreen() {
   const [loadingBabies, setLoadingBabies] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const today = getDhakaDate();
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const today = getLocalDate();
 
   const loadBabies = useCallback(async () => {
     try {
@@ -85,6 +85,7 @@ export default function HomeScreen() {
             const feedings: FeedingRecord[] = await getFeedings(
               baby.id,
               today,
+              timeZone,
               tokens.accessToken,
             );
 
@@ -120,7 +121,7 @@ export default function HomeScreen() {
     } finally {
       setLoadingBabies(false);
     }
-  }, [today]);
+  }, [today, timeZone]);
 
   useFocusEffect(
     useCallback(() => {
@@ -148,16 +149,11 @@ export default function HomeScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {/* Header */}
         <View style={styles.header}>
           <View>
             <AppText variant="heading" color="primary">
               Bubilo
             </AppText>
-
-            {/* <AppText variant="caption" color="textSecondary">
-              Baby care, organized around your family.
-            </AppText> */}
           </View>
 
           <Pressable
@@ -170,22 +166,6 @@ export default function HomeScreen() {
           </Pressable>
         </View>
 
-        {/* Welcome
-        <View style={styles.welcome}>
-          <AppText variant="label" color="accentDark">
-            YOUR FAMILY SPACE
-          </AppText>
-
-          <AppText variant="heading" style={styles.welcomeTitle}>
-            Hello, {user.name}
-          </AppText>
-
-          <AppText color="textSecondary">
-            Keep track of every little moment.
-          </AppText>
-        </View> */}
-
-        {/* Baby profiles heading */}
         <View style={styles.sectionHeader}>
           <View style={styles.sectionInfo}>
             <AppText variant="title">
@@ -204,7 +184,6 @@ export default function HomeScreen() {
           />
         </View>
 
-        {/* Loading, Error and Empty states */}
         {loadingBabies ? (
           <View style={styles.stateContainer}>
             <ActivityIndicator size="large" color={colors.primary} />
@@ -264,7 +243,6 @@ export default function HomeScreen() {
             />
           </AppCard>
         ) : (
-          /* Baby profiles */
           <View style={styles.babyList}>
             {babies.map((baby) => {
               const summary = summaries[baby.id];
@@ -274,7 +252,6 @@ export default function HomeScreen() {
                   key={baby.id}
                   style={styles.babyCard}
                 >
-                  {/* Baby information */}
                   <View style={styles.babyHeader}>
                     <View style={styles.avatar}>
                       <AppText
@@ -300,7 +277,6 @@ export default function HomeScreen() {
                     </View>
                   </View>
 
-                  {/* Feeding summary */}
                   <View style={styles.feedingSummary}>
                     <View style={styles.summaryHeading}>
                       <AppText variant="label">
@@ -345,7 +321,6 @@ export default function HomeScreen() {
                     </View>
                   </View>
 
-                  {/* Baby actions */}
                   <View style={styles.babyActions}>
                     <AppButton
                       title="View Baby Profile"
@@ -375,7 +350,6 @@ export default function HomeScreen() {
           </View>
         )}
 
-        {/* Footer */}
         <AppText
           variant="caption"
           color="textSecondary"
