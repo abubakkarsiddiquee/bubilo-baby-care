@@ -1,4 +1,6 @@
 
+import mongoose from 'mongoose';
+
 import type {
   CreateBabyInput,
   UpdateBabyInput,
@@ -12,14 +14,14 @@ export async function createBaby(
 ) {
   return BabyModel.create({
     ...input,
-    familyId,
+    familyId: new mongoose.Types.ObjectId(familyId),
     dateOfBirth: new Date(input.dateOfBirth),
   });
 }
 
 export async function getBabiesByFamily(familyId: string) {
   return BabyModel.find({
-    familyId,
+    familyId: new mongoose.Types.ObjectId(familyId),
     archivedAt: { $exists: false },
   })
     .sort({ createdAt: -1 })
@@ -31,8 +33,8 @@ export async function getBabyById(
   babyId: string,
 ) {
   return BabyModel.findOne({
-    _id: babyId,
-    familyId,
+    _id: new mongoose.Types.ObjectId(babyId),
+    familyId: new mongoose.Types.ObjectId(familyId),
     archivedAt: { $exists: false },
   }).exec();
 }
@@ -54,15 +56,15 @@ export async function updateBaby(
 
   return BabyModel.findOneAndUpdate(
     {
-      _id: babyId,
-      familyId,
+      _id: new mongoose.Types.ObjectId(babyId),
+      familyId: new mongoose.Types.ObjectId(familyId),
       archivedAt: { $exists: false },
     },
     {
       $set: normalizedUpdates,
     },
     {
-      returnDocument: 'after' ,
+      returnDocument: 'after',
       runValidators: true,
     },
   ).exec();
@@ -74,8 +76,8 @@ export async function archiveBaby(
 ) {
   return BabyModel.findOneAndUpdate(
     {
-      _id: babyId,
-      familyId,
+      _id: new mongoose.Types.ObjectId(babyId),
+      familyId: new mongoose.Types.ObjectId(familyId),
       archivedAt: { $exists: false },
     },
     {

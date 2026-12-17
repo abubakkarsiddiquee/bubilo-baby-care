@@ -9,8 +9,10 @@ export async function ensureFamilyForUser(userId: string) {
     throw new Error('Invalid user ID.');
   }
 
+  const userObjectId = new mongoose.Types.ObjectId(userId);
+
   const existingMembership = await FamilyMemberModel.findOne({
-    userId,
+    userId: userObjectId,
     status: 'active',
   }).exec();
 
@@ -20,13 +22,13 @@ export async function ensureFamilyForUser(userId: string) {
 
   const family = await FamilyModel.create({
     name: 'My Family',
-    createdBy: userId,
+    createdBy: userObjectId,
   });
 
   try {
     return await FamilyMemberModel.create({
-      familyId: family._id.toString(),
-      userId,
+      familyId: family._id,
+      userId: userObjectId,
       role: 'owner',
       status: 'active',
     });
@@ -40,7 +42,7 @@ export async function ensureFamilyForUser(userId: string) {
       error.code === 11000
     ) {
       const existing = await FamilyMemberModel.findOne({
-        userId,
+        userId: userObjectId,
         status: 'active',
       }).exec();
 
@@ -54,8 +56,12 @@ export async function ensureFamilyForUser(userId: string) {
 }
 
 export async function getActiveFamilyMembership(userId: string) {
+  if (!mongoose.isValidObjectId(userId)) {
+    return null;
+  }
+
   return FamilyMemberModel.findOne({
-    userId,
+    userId: new mongoose.Types.ObjectId(userId),
     status: 'active',
   }).exec();
 }

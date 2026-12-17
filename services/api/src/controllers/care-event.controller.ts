@@ -30,7 +30,7 @@ function getFamilyId(req: Request): string | null {
  */
 function serializeCareEvent(event: {
   id: string;
-  babyId: string;
+  babyId: mongoose.Types.ObjectId | string;
   eventType: string;
   occurredAt: Date;
   notes?: string | null;
@@ -41,7 +41,7 @@ function serializeCareEvent(event: {
 }) {
   return {
     id: event.id,
-    babyId: event.babyId,
+    babyId: event.babyId.toString(),
     eventType: event.eventType,
     occurredAt: event.occurredAt.toISOString(),
     notes: event.notes ?? undefined,

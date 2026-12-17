@@ -1,15 +1,16 @@
-
 import { Schema, model } from 'mongoose';
 
 const familyMemberSchema = new Schema(
   {
     familyId: {
-      type: String,
+      type: Schema.Types.ObjectId,
+      ref: 'Family',
       required: true,
       index: true,
     },
     userId: {
-      type: String,
+      type: Schema.Types.ObjectId,
+      ref: 'User',
       required: true,
       unique: true,
     },

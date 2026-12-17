@@ -1,11 +1,11 @@
-
 import { Schema, model } from 'mongoose';
 import { FEEDING_TYPES } from '@bubilo/shared';
 
 const feedingSchema = new Schema(
   {
     babyId: {
-      type: String,
+      type: Schema.Types.ObjectId,
+      ref: 'Baby',
       required: true,
       index: true,
     },

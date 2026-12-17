@@ -4,7 +4,6 @@ import type { RequestHandler } from 'express';
 import type { AuthenticatedRequest } from './auth.middleware.js';
 import { getActiveFamilyMembership } from '../services/family.service.js';
 
-
 export const requireFamily: RequestHandler = async (
   req,
   res,
@@ -38,7 +37,7 @@ export const requireFamily: RequestHandler = async (
       return;
     }
 
-    authenticatedRequest.familyId = membership.familyId;
+    authenticatedRequest.familyId = membership.familyId.toString();
 
     next();
   } catch (error) {

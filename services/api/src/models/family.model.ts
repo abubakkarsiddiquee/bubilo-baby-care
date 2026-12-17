@@ -1,4 +1,3 @@
-
 import { Schema, model } from 'mongoose';
 
 const familySchema = new Schema(
@@ -11,7 +10,8 @@ const familySchema = new Schema(
       default: 'My Family',
     },
     createdBy: {
-      type: String,
+      type: Schema.Types.ObjectId,
+      ref: 'User',
       required: true,
       index: true,
     },

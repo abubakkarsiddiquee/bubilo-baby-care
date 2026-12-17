@@ -1,4 +1,6 @@
 
+import mongoose from 'mongoose';
+
 import type { CreateFeedingInput } from '@bubilo/shared';
 
 import { BabyModel } from '../models/baby.model.js';
@@ -9,8 +11,8 @@ export async function createFeeding(
   input: CreateFeedingInput,
 ) {
   const baby = await BabyModel.findOne({
-    _id: input.babyId,
-    familyId,
+    _id: new mongoose.Types.ObjectId(input.babyId),
+    familyId: new mongoose.Types.ObjectId(familyId),
     archivedAt: { $exists: false },
   })
     .select('_id')
@@ -23,6 +25,7 @@ export async function createFeeding(
 
   return FeedingModel.create({
     ...input,
+    babyId: baby._id,
     fedAt: new Date(input.fedAt),
   });
 }
@@ -34,8 +37,8 @@ export async function getFeedingsByBaby(
   endDate?: Date,
 ) {
   const baby = await BabyModel.findOne({
-    _id: babyId,
-    familyId,
+    _id: new mongoose.Types.ObjectId(babyId),
+    familyId: new mongoose.Types.ObjectId(familyId),
     archivedAt: { $exists: false },
   })
     .select('_id')
@@ -47,9 +50,11 @@ export async function getFeedingsByBaby(
   }
 
   const filter: {
-    babyId: string;
+    babyId: mongoose.Types.ObjectId;
     fedAt?: { $gte?: Date; $lt?: Date };
-  } = { babyId };
+  } = {
+    babyId: baby._id,
+  };
 
   if (startDate && endDate) {
     filter.fedAt = {
@@ -69,8 +74,8 @@ export async function getFeedingById(
   feedingId: string,
 ) {
   const baby = await BabyModel.findOne({
-    _id: babyId,
-    familyId,
+    _id: new mongoose.Types.ObjectId(babyId),
+    familyId: new mongoose.Types.ObjectId(familyId),
     archivedAt: { $exists: false },
   })
     .select('_id')
@@ -82,8 +87,8 @@ export async function getFeedingById(
   }
 
   return FeedingModel.findOne({
-    _id: feedingId,
-    babyId,
+    _id: new mongoose.Types.ObjectId(feedingId),
+    babyId: baby._id,
   }).exec();
 }
 
@@ -94,8 +99,8 @@ export async function updateFeeding(
   updates: Record<string, unknown>,
 ) {
   const baby = await BabyModel.findOne({
-    _id: babyId,
-    familyId,
+    _id: new mongoose.Types.ObjectId(babyId),
+    familyId: new mongoose.Types.ObjectId(familyId),
     archivedAt: { $exists: false },
   })
     .select('_id')
@@ -113,7 +118,10 @@ export async function updateFeeding(
   }
 
   return FeedingModel.findOneAndUpdate(
-    { _id: feedingId, babyId },
+    {
+      _id: new mongoose.Types.ObjectId(feedingId),
+      babyId: baby._id,
+    },
     { $set: normalizedUpdates },
     {
       returnDocument: 'after',
@@ -128,8 +136,8 @@ export async function deleteFeeding(
   feedingId: string,
 ) {
   const baby = await BabyModel.findOne({
-    _id: babyId,
-    familyId,
+    _id: new mongoose.Types.ObjectId(babyId),
+    familyId: new mongoose.Types.ObjectId(familyId),
     archivedAt: { $exists: false },
   })
     .select('_id')
@@ -141,7 +149,7 @@ export async function deleteFeeding(
   }
 
   return FeedingModel.findOneAndDelete({
-    _id: feedingId,
-    babyId,
+    _id: new mongoose.Types.ObjectId(feedingId),
+    babyId: baby._id,
   }).exec();
 }

@@ -1,11 +1,11 @@
-
 import { Schema, model } from 'mongoose';
 import { CARE_EVENT_TYPES } from '@bubilo/shared';
 
 const careEventSchema = new Schema(
   {
     babyId: {
-      type: String,
+      type: Schema.Types.ObjectId,
+      ref: 'Baby',
       required: true,
       index: true,
     },

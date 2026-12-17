@@ -83,7 +83,7 @@ export const createFeedingController: RequestHandler = async (
       message: 'Feeding record created successfully.',
       data: {
         id: feeding.id,
-        babyId: feeding.babyId,
+        babyId: feeding.babyId.toString(),
         feedingType: feeding.feedingType,
         fedAt: feeding.fedAt.toISOString(),
         amountMl: feeding.amountMl,
@@ -193,7 +193,7 @@ export const getFeedingsController: RequestHandler = async (
       count: feedings.length,
       data: feedings.map((feeding) => ({
         id: feeding.id,
-        babyId: feeding.babyId,
+        babyId: feeding.babyId.toString(),
         feedingType: feeding.feedingType,
         fedAt: feeding.fedAt.toISOString(),
         amountMl: feeding.amountMl,
@@ -262,7 +262,7 @@ export const getFeedingByIdController: RequestHandler = async (
       success: true,
       data: {
         id: feeding.id,
-        babyId: feeding.babyId,
+        babyId: feeding.babyId.toString(),
         feedingType: feeding.feedingType,
         fedAt: feeding.fedAt.toISOString(),
         amountMl: feeding.amountMl,
@@ -350,7 +350,7 @@ export const updateFeedingController: RequestHandler = async (
       message: 'Feeding record updated successfully.',
       data: {
         id: feeding.id,
-        babyId: feeding.babyId,
+        babyId: feeding.babyId.toString(),
         feedingType: feeding.feedingType,
         fedAt: feeding.fedAt.toISOString(),
         amountMl: feeding.amountMl,

@@ -17,6 +17,27 @@ import {
   updateBaby,
 } from '../services/baby.service.js';
 
+function serializeBaby(baby: any) {
+  const data = baby.toObject();
+
+  return {
+    id: data._id.toString(),
+    familyId: data.familyId.toString(),
+    name: data.name,
+    dateOfBirth: data.dateOfBirth.toISOString(),
+    gender: data.gender,
+    birthWeight: data.birthWeight,
+    currentWeight: data.currentWeight,
+    photoUrl: data.photoUrl,
+    notes: data.notes,
+    createdAt: data.createdAt.toISOString(),
+    updatedAt: data.updatedAt.toISOString(),
+    ...(data.archivedAt
+      ? { archivedAt: data.archivedAt.toISOString() }
+      : {}),
+  };
+}
+
 function getFamilyId(req: Parameters<RequestHandler>[0]): string | null {
   const familyId = (req as AuthenticatedRequest).familyId;
   return familyId ?? null;
@@ -70,7 +91,7 @@ export const createBabyController: RequestHandler = async (
       message: 'Baby profile created successfully.',
       data: {
         id: baby._id.toString(),
-        familyId: baby.familyId,
+        familyId: baby.familyId.toString(),
         name: baby.name,
         dateOfBirth: baby.dateOfBirth.toISOString(),
         gender: baby.gender,
@@ -106,7 +127,7 @@ export const getBabiesController: RequestHandler = async (
     res.status(200).json({
       success: true,
       count: babies.length,
-      data: babies,
+      data: babies.map(serializeBaby),
     });
   } catch (error) {
     next(error);
@@ -158,7 +179,7 @@ export const getBabyByIdController: RequestHandler = async (
 
     res.status(200).json({
       success: true,
-      data: baby,
+      data: serializeBaby(baby),
     });
   } catch (error) {
     next(error);
@@ -228,7 +249,7 @@ export const updateBabyController: RequestHandler = async (
     res.status(200).json({
       success: true,
       message: 'Baby profile updated successfully.',
-      data: baby,
+      data: serializeBaby(baby),
     });
   } catch (error) {
     next(error);

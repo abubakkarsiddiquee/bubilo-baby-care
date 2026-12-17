@@ -1,4 +1,6 @@
 
+import mongoose from 'mongoose';
+
 import type { CreateCareEventInput } from '@bubilo/shared';
 
 import { BabyModel } from '../models/baby.model.js';
@@ -9,8 +11,8 @@ export async function createCareEvent(
   input: CreateCareEventInput,
 ) {
   const baby = await BabyModel.findOne({
-    _id: input.babyId,
-    familyId,
+    _id: new mongoose.Types.ObjectId(input.babyId),
+    familyId: new mongoose.Types.ObjectId(familyId),
     archivedAt: { $exists: false },
   })
     .select('_id')
@@ -23,6 +25,7 @@ export async function createCareEvent(
 
   return CareEventModel.create({
     ...input,
+    babyId: baby._id,
     occurredAt: new Date(input.occurredAt),
   });
 }
@@ -34,8 +37,8 @@ export async function getCareEventsByBaby(
   endDate?: Date,
 ) {
   const baby = await BabyModel.findOne({
-    _id: babyId,
-    familyId,
+    _id: new mongoose.Types.ObjectId(babyId),
+    familyId: new mongoose.Types.ObjectId(familyId),
     archivedAt: { $exists: false },
   })
     .select('_id')
@@ -47,9 +50,11 @@ export async function getCareEventsByBaby(
   }
 
   const filter: {
-    babyId: string;
+    babyId: mongoose.Types.ObjectId;
     occurredAt?: { $gte?: Date; $lt?: Date };
-  } = { babyId };
+  } = {
+    babyId: baby._id,
+  };
 
   if (startDate && endDate) {
     filter.occurredAt = {
@@ -69,8 +74,8 @@ export async function getCareEventById(
   eventId: string,
 ) {
   const baby = await BabyModel.findOne({
-    _id: babyId,
-    familyId,
+    _id: new mongoose.Types.ObjectId(babyId),
+    familyId: new mongoose.Types.ObjectId(familyId),
     archivedAt: { $exists: false },
   })
     .select('_id')
@@ -82,8 +87,8 @@ export async function getCareEventById(
   }
 
   return CareEventModel.findOne({
-    _id: eventId,
-    babyId,
+    _id: new mongoose.Types.ObjectId(eventId),
+    babyId: baby._id,
   }).exec();
 }
 
@@ -94,8 +99,8 @@ export async function updateCareEvent(
   updates: Record<string, unknown>,
 ) {
   const baby = await BabyModel.findOne({
-    _id: babyId,
-    familyId,
+    _id: new mongoose.Types.ObjectId(babyId),
+    familyId: new mongoose.Types.ObjectId(familyId),
     archivedAt: { $exists: false },
   })
     .select('_id')
@@ -115,7 +120,10 @@ export async function updateCareEvent(
   }
 
   return CareEventModel.findOneAndUpdate(
-    { _id: eventId, babyId },
+    {
+      _id: new mongoose.Types.ObjectId(eventId),
+      babyId: baby._id,
+    },
     { $set: normalizedUpdates },
     {
       returnDocument: 'after',
@@ -130,8 +138,8 @@ export async function deleteCareEvent(
   eventId: string,
 ) {
   const baby = await BabyModel.findOne({
-    _id: babyId,
-    familyId,
+    _id: new mongoose.Types.ObjectId(babyId),
+    familyId: new mongoose.Types.ObjectId(familyId),
     archivedAt: { $exists: false },
   })
     .select('_id')
@@ -143,7 +151,7 @@ export async function deleteCareEvent(
   }
 
   return CareEventModel.findOneAndDelete({
-    _id: eventId,
-    babyId,
+    _id: new mongoose.Types.ObjectId(eventId),
+    babyId: baby._id,
   }).exec();
 }
