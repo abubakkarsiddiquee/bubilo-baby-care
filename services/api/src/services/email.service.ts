@@ -1,4 +1,4 @@
-
+﻿
 import * as nodemailer from 'nodemailer';
 
 import { env } from '../config/env.js';
@@ -57,7 +57,7 @@ function createOtpEmailHtml(
 
       <p>This code expires in 10 minutes.</p>
       <p>If you did not request this, you can safely ignore this email.</p>
-      <p style="color:#879187;font-size:12px">Bubilo — Every little moment matters.</p>
+      <p style="color:#879187;font-size:12px">Bubilo â€” Every little moment matters.</p>
     </div>
   `;
 }
@@ -117,4 +117,41 @@ export async function sendPasswordResetEmail(
     'Use this code to reset your Bubilo password:',
     otp,
   );
+}
+
+
+export async function sendFamilyInvitationEmail(
+  email: string,
+  inviterName: string,
+  invitationToken: string,
+): Promise<void> {
+  try {
+    const client = getEmailTransporter();
+    const safeName = escapeHtml(inviterName);
+    const safeToken = encodeURIComponent(invitationToken);
+    const inviteUrl = `bubilo://family/invite?token=${safeToken}`;
+
+    await client.sendMail({
+      from: env.EMAIL_FROM,
+      to: email,
+      subject: 'You are invited to join a Bubilo family',
+      html: `
+        <div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:24px;color:#34483A">
+          <h2>Family invitation</h2>
+          <p>${safeName} invited you to join their family on Bubilo.</p>
+          <p>Open Bubilo and accept the invitation using this link:</p>
+          <p><a href="${inviteUrl}">Accept family invitation</a></p>
+          <p>This invitation expires in 7 days and can only be used by the invited email address.</p>
+          <p>If you were not expecting this invitation, you can ignore this email.</p>
+          <p style="color:#879187;font-size:12px">Bubilo â€” Every little moment matters.</p>
+        </div>
+      `,
+    });
+  } catch (error) {
+    console.error(
+      'Bubilo family invitation email failed:',
+      error instanceof Error ? error.message : 'Unknown email error',
+    );
+    throw new Error('EMAIL_DELIVERY_FAILED');
+  }
 }

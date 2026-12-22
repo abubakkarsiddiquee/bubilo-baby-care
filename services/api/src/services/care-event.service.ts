@@ -23,11 +23,47 @@ export async function createCareEvent(
     return null;
   }
 
-  return CareEventModel.create({
-    ...input,
-    babyId: baby._id,
-    occurredAt: new Date(input.occurredAt),
-  });
+  const { clientRecordId, ...recordInput } = input;
+
+  // Backward compatibility for existing clients.
+  if (!clientRecordId) {
+    return CareEventModel.create({
+      ...recordInput,
+      babyId: baby._id,
+      occurredAt: new Date(input.occurredAt),
+    });
+  }
+
+  const recordId = new mongoose.Types.ObjectId(clientRecordId);
+
+  // Check whether this record was already synced.
+  const existing = await CareEventModel.findById(recordId).exec();
+
+  if (existing) {
+    return existing.babyId.equals(baby._id) ? existing : null;
+  }
+
+  try {
+    return await CareEventModel.create({
+      ...recordInput,
+      _id: recordId,
+      babyId: baby._id,
+      occurredAt: new Date(input.occurredAt),
+    });
+  } catch (error) {
+    // Handle duplicate-key errors from simultaneous retries.
+    if ((error as { code?: number }).code !== 11000) {
+      throw error;
+    }
+
+    const duplicate = await CareEventModel.findById(recordId).exec();
+
+    if (!duplicate || !duplicate.babyId.equals(baby._id)) {
+      return null;
+    }
+
+    return duplicate;
+  }
 }
 
 export async function getCareEventsByBaby(

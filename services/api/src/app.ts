@@ -1,4 +1,4 @@
-
+﻿
 import cors from 'cors';
 import express, { type ErrorRequestHandler } from 'express';
 import helmet from 'helmet';
@@ -9,6 +9,7 @@ import { careEventRouter } from './routes/care-event.routes.js';
 import { babyRouter } from './routes/baby.routes.js';
 import { authRouter } from './routes/auth.routes.js';
 import { userRouter } from './routes/user.routes.js';
+import { familySharingRouter } from './routes/family-sharing.routes.js';
 
 export const app = express();
 
@@ -24,12 +25,30 @@ app.use(
 
 app.use(express.json({ limit: '1mb' }));
 
+// API request logging
+app.use((req, res, next) => {
+  const startedAt = Date.now();
+
+  console.log(`[API] -> ${req.method} ${req.path}`);
+
+  res.on('finish', () => {
+    const duration = Date.now() - startedAt;
+
+    console.log(
+      `[API] <- ${req.method} ${req.path} | ${res.statusCode} | ${duration}ms`,
+    );
+  });
+
+  next();
+});
+
 app.use('/api/v1/health', healthRouter);
 app.use('/api/v1/feedings', feedingRouter);
 app.use('/api/v1/care-events', careEventRouter);
 app.use('/api/v1/babies', babyRouter);
 app.use('/api/v1/auth', authRouter);
 app.use('/api/v1/users', userRouter);
+app.use('/api/v1/family', familySharingRouter);
 
 // Handle unknown routes.
 app.use((_req, res) => {
@@ -48,7 +67,7 @@ const errorHandler: ErrorRequestHandler = (
   res,
   _next,
 ) => {
-  console.error(error);
+  console.error('[API ERROR]', error);
 
   res.status(500).json({
     error: {

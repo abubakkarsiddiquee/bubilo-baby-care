@@ -20,6 +20,8 @@ export type FeedingRecord = {
 };
 
 export type CreateFeedingInput = {
+  /** Stable Mongo-compatible ID used for duplicate-safe offline sync. */
+  clientRecordId?: string;
   babyId: string;
   feedingType: FeedingType;
   fedAt: string;

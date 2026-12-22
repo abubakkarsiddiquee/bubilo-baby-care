@@ -1,6 +1,10 @@
 
 import { apiRequest } from '@/lib/api/client';
 
+import {
+  cacheBabies,
+} from '@/lib/offline/offline-database';
+
 import type {
   BabyProfile,
   CreateBabyInput,
@@ -78,6 +82,31 @@ function normalizeBaby(value: unknown): BabyProfile {
   } as unknown as BabyProfile;
 }
 
+async function cacheBabyProfiles(
+  babies: BabyProfile[],
+): Promise<void> {
+  const validBabies = babies.filter(
+    (baby) =>
+      typeof baby.id === 'string' &&
+      typeof baby.familyId === 'string' &&
+      baby.familyId.length > 0,
+  );
+
+  if (validBabies.length === 0) {
+    return;
+  }
+
+  await cacheBabies(
+    validBabies as Array<
+      BabyProfile & {
+        id: string;
+        familyId: string;
+        [key: string]: unknown;
+      }
+    >,
+  );
+}
+
 export async function getBabies(
   accessToken: string,
 ): Promise<BabyProfile[]> {
@@ -91,7 +120,11 @@ export async function getBabies(
     throw new Error('Unable to load baby profiles.');
   }
 
-  return response.data.map(normalizeBaby);
+  const babies = response.data.map(normalizeBaby);
+
+  await cacheBabyProfiles(babies);
+
+  return babies;
 }
 
 export async function getBabyById(
@@ -108,7 +141,11 @@ export async function getBabyById(
     throw new Error('Unable to load baby profile.');
   }
 
-  return normalizeBaby(response.data);
+  const baby = normalizeBaby(response.data);
+
+  await cacheBabyProfiles([baby]);
+
+  return baby;
 }
 
 export async function createBaby(
@@ -129,7 +166,11 @@ export async function createBaby(
   }
 
   try {
-    return normalizeBaby(response.data);
+    const baby = normalizeBaby(response.data);
+
+    await cacheBabyProfiles([baby]);
+
+    return baby;
   } catch {
     const babies = await getBabies(accessToken);
 
@@ -171,7 +212,11 @@ export async function updateBaby(
     throw new Error('Unable to update baby profile.');
   }
 
-  return normalizeBaby(response.data);
+  const baby = normalizeBaby(response.data);
+
+  await cacheBabyProfiles([baby]);
+
+  return baby;
 }
 
 export async function archiveBaby(

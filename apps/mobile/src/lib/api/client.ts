@@ -19,6 +19,21 @@ export class ApiError extends Error {
   }
 }
 
+export function isNetworkConnectionError(error: unknown): boolean {
+  if (error instanceof ApiError) {
+    return false;
+  }
+
+  const message =
+    error instanceof Error
+      ? `${error.name}: ${error.message}`
+      : String(error);
+
+  return /connectionexception|failed to connect|network request failed|networkerror|fetch failed|econnrefused|econnreset|etimedout|enotfound|err_network|socket hang up|api error:.*connection/i.test(
+    message,
+  );
+}
+
 export async function apiRequest<T>(
   path: string,
   options: RequestInit = {},

@@ -16,6 +16,8 @@ export type CareEventRecord = {
 };
 
 export type CreateCareEventInput = {
+  /** Stable Mongo-compatible ID used for duplicate-safe offline sync. */
+  clientRecordId?: string;
   babyId: string;
   eventType: CareEventType;
   occurredAt: string;

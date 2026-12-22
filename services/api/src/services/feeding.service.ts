@@ -23,11 +23,44 @@ export async function createFeeding(
     return null;
   }
 
-  return FeedingModel.create({
-    ...input,
-    babyId: baby._id,
-    fedAt: new Date(input.fedAt),
-  });
+  const { clientRecordId, ...recordInput } = input;
+
+  if (!clientRecordId) {
+    return FeedingModel.create({
+      ...recordInput,
+      babyId: baby._id,
+      fedAt: new Date(input.fedAt),
+    });
+  }
+
+  const recordId = new mongoose.Types.ObjectId(clientRecordId);
+
+  const existing = await FeedingModel.findById(recordId).exec();
+
+  if (existing) {
+    return existing.babyId.equals(baby._id) ? existing : null;
+  }
+
+  try {
+    return await FeedingModel.create({
+      ...recordInput,
+      _id: recordId,
+      babyId: baby._id,
+      fedAt: new Date(input.fedAt),
+    });
+  } catch (error) {
+    if ((error as { code?: number }).code !== 11000) {
+      throw error;
+    }
+
+    const duplicate = await FeedingModel.findById(recordId).exec();
+
+    if (!duplicate || !duplicate.babyId.equals(baby._id)) {
+      return null;
+    }
+
+    return duplicate;
+  }
 }
 
 export async function getFeedingsByBaby(

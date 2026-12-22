@@ -1,4 +1,4 @@
-﻿import { Tabs } from 'expo-router';
+import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -79,6 +79,25 @@ export default function TabLayout() {
         }}
       />
 
+      <Tabs.Screen
+
+        name="family"
+
+        options={{
+
+          title: 'Family',
+
+          tabBarIcon: ({ color, size }) => (
+
+            <Ionicons name="people-outline" color={String(colors.primary)} size={size} />
+
+          ),
+
+        }}
+
+      />
+
+      
       <Tabs.Screen
         name="history"
         options={{

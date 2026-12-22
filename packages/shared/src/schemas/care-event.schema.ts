@@ -12,6 +12,7 @@ export const careEventTypeSchema = z.enum(CARE_EVENT_TYPES);
 
 // Base schema
 const careEventBaseSchema = z.object({
+  clientRecordId: idSchema.optional(),
   babyId: idSchema,
   eventType: careEventTypeSchema,
   occurredAt: isoDateTimeSchema,

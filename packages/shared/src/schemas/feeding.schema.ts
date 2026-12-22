@@ -11,6 +11,7 @@ import {
 export const feedingTypeSchema = z.enum(FEEDING_TYPES);
 
 export const createFeedingSchema = z.object({
+  clientRecordId: idSchema.optional(),
   babyId: idSchema,
 
   feedingType: feedingTypeSchema,
