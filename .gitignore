@@ -43,3 +43,6 @@ coverage/
 !.env.example
 builds/
 **/debug.keystore
+
+# Local database backups
+/backups/

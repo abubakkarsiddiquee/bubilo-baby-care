@@ -1,3 +1,4 @@
+
 import type { Request, Response, NextFunction } from 'express';
 import { ensureFamilyForUser } from '../services/family.service.js';
 
@@ -55,62 +56,82 @@ function handleAuthError(
       status: 401,
       message: 'Google account verification failed.',
     },
+
     ACCOUNT_LINK_REQUIRED: {
       status: 409,
       message: 'An account with this email already exists. Sign in using your existing method.',
     },
+
+    GOOGLE_ACCOUNT_ALREADY_LINKED: {
+      status: 409,
+      message: 'This Google account is already linked to another account.',
+    },
+
     EMAIL_ALREADY_REGISTERED: {
       status: 409,
       message: 'An account with this email already exists.',
     },
+
     INVALID_NAME: {
       status: 400,
       message: 'Please provide a valid name.',
     },
+
     INVALID_PASSWORD: {
       status: 400,
       message: 'Password must be between 8 and 72 bytes.',
     },
+
     INVALID_CREDENTIALS: {
       status: 401,
       message: 'Email or password is incorrect.',
     },
+
     EMAIL_NOT_VERIFIED: {
       status: 403,
       message: 'Please verify your email before signing in.',
     },
+
     EMAIL_ALREADY_VERIFIED: {
       status: 409,
       message: 'This email has already been verified. Please sign in.',
     },
+
     INVALID_OR_EXPIRED_OTP: {
       status: 400,
       message: 'The verification code is invalid or expired.',
     },
+
     INVALID_OR_EXPIRED_RESET_CODE: {
       status: 400,
       message: 'The reset code is invalid or expired.',
     },
+
     OTP_ATTEMPTS_EXCEEDED: {
       status: 429,
       message: 'Too many verification attempts. Request a new code.',
     },
+
     RESET_ATTEMPTS_EXCEEDED: {
       status: 429,
       message: 'Too many reset attempts. Request a new code.',
     },
+
     OTP_RESEND_TOO_SOON: {
       status: 429,
       message: 'Please wait before requesting another code.',
     },
+
     VERIFICATION_NOT_AVAILABLE: {
       status: 400,
       message: 'Email verification is not available for this account.',
     },
+
     EMAIL_DELIVERY_FAILED: {
       status: 503,
       message: 'Email delivery failed. Please try again later.',
     },
+
     EMAIL_SERVICE_NOT_CONFIGURED: {
       status: 503,
       message: 'Email service is not configured.',
@@ -149,14 +170,18 @@ function createUserResponse(user: {
   };
 }
 
-async function createAuthResponse(user: {
-  id: string;
-  email: string;
-  name: string;
-  picture?: string | null;
-  createdAt?: Date;
-}, res: Response) {
+async function createAuthResponse(
+  user: {
+    id: string;
+    email: string;
+    name: string;
+    picture?: string | null;
+    createdAt?: Date;
+  },
+  res: Response,
+) {
   await ensureFamilyForUser(user.id);
+
   const accessToken = await createAccessToken({
     userId: user.id,
     email: user.email,
@@ -190,6 +215,7 @@ export async function googleLoginController(
     }
 
     const user = await authenticateWithGoogle(idToken);
+
     await createAuthResponse(user, res);
   } catch (error) {
     handleAuthError(error, res, next);
@@ -235,11 +261,15 @@ export async function verifyEmailController(
     const otp = getString(req.body, 'otp');
 
     if (!email || !otp || !/^\d{6}$/.test(otp)) {
-      invalidRequest(res, 'A valid email and 6-digit verification code are required.');
+      invalidRequest(
+        res,
+        'A valid email and 6-digit verification code are required.',
+      );
       return;
     }
 
     const user = await verifyEmailOtp(email, otp);
+
     await createAuthResponse(user, res);
   } catch (error) {
     handleAuthError(error, res, next);
@@ -288,6 +318,7 @@ export async function emailLoginController(
     }
 
     const user = await authenticateWithEmail(email, password);
+
     await createAuthResponse(user, res);
   } catch (error) {
     handleAuthError(error, res, next);
@@ -338,7 +369,10 @@ export async function resetPasswordController(
       !/^\d{6}$/.test(otp) ||
       !newPassword
     ) {
-      invalidRequest(res, 'Email, 6-digit reset code and new password are required.');
+      invalidRequest(
+        res,
+        'Email, 6-digit reset code and new password are required.',
+      );
       return;
     }
 
@@ -385,6 +419,7 @@ export async function refreshTokenController(
 
     if (!user) {
       await revokeSession(refreshToken);
+
       res.status(401).json({
         success: false,
         error: {

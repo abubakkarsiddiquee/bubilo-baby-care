@@ -59,6 +59,7 @@ function checkResendCooldown(
   }
 }
 
+
 export async function authenticateWithGoogle(idToken: string) {
   const ticket = await googleClient.verifyIdToken({
     idToken,
@@ -81,22 +82,15 @@ export async function authenticateWithGoogle(idToken: string) {
 
   const email = payload.email.toLowerCase().trim();
 
+  // 1. This Google identity is already linked.
   const existingGoogleUser = await UserModel.findOne({
     googleSub: payload.sub,
   }).exec();
 
   if (existingGoogleUser) {
-    const emailOwner = await UserModel.findOne({
-      email,
-      _id: { $ne: existingGoogleUser._id },
-    }).exec();
-
-    if (emailOwner) {
-      throw new Error('ACCOUNT_LINK_REQUIRED');
+    if (payload.name) {
+      existingGoogleUser.name = payload.name;
     }
-
-    existingGoogleUser.email = email;
-    existingGoogleUser.name = payload.name || existingGoogleUser.name;
 
     if (payload.picture) {
       existingGoogleUser.picture = payload.picture;
@@ -106,19 +100,105 @@ export async function authenticateWithGoogle(idToken: string) {
     return existingGoogleUser;
   }
 
-  const existingEmailUser = await UserModel.findOne({ email }).exec();
+  // 2. Find an existing email/password account.
+  const existingEmailUser = await UserModel.findOne({
+    email,
+  }).exec();
 
   if (existingEmailUser) {
-    throw new Error('ACCOUNT_LINK_REQUIRED');
+    // Link only if the account has no other Google identity.
+    if (
+      existingEmailUser.googleSub &&
+      existingEmailUser.googleSub !== payload.sub
+    ) {
+      throw new Error('GOOGLE_ACCOUNT_ALREADY_LINKED');
+    }
+
+    const updates: {
+      googleSub: string;
+      picture?: string;
+      emailVerifiedAt?: Date;
+    } = {
+      googleSub: payload.sub,
+    };
+
+    if (payload.picture) {
+      updates.picture = payload.picture;
+    }
+
+    // Google has verified ownership of this email.
+    if (!existingEmailUser.emailVerifiedAt) {
+      updates.emailVerifiedAt = new Date();
+    }
+
+    try {
+      const linkedUser = await UserModel.findOneAndUpdate(
+        {
+          _id: existingEmailUser._id,
+          $or: [
+            { googleSub: { $exists: false } },
+            { googleSub: null },
+            { googleSub: payload.sub },
+          ],
+        },
+        {
+          $set: updates,
+        },
+        {
+          new: true,
+          runValidators: true,
+        },
+      ).exec();
+
+      if (linkedUser) {
+        return linkedUser;
+      }
+
+      // Handle a concurrent linking request safely.
+      const alreadyLinkedUser = await UserModel.findOne({
+        googleSub: payload.sub,
+      }).exec();
+
+      if (alreadyLinkedUser) {
+        return alreadyLinkedUser;
+      }
+
+      throw new Error('GOOGLE_ACCOUNT_ALREADY_LINKED');
+    } catch (error) {
+      if (
+        error &&
+        typeof error === 'object' &&
+        'code' in error &&
+        error.code === 11000
+      ) {
+        throw new Error('GOOGLE_ACCOUNT_ALREADY_LINKED');
+      }
+
+      throw error;
+    }
   }
 
-  return UserModel.create({
-    googleSub: payload.sub,
-    email,
-    name: payload.name || email,
-    ...(payload.picture ? { picture: payload.picture } : {}),
-    emailVerifiedAt: new Date(),
-  });
+  // 3. No existing account: create a new Google account.
+  try {
+    return await UserModel.create({
+      googleSub: payload.sub,
+      email,
+      name: payload.name || email,
+      ...(payload.picture ? { picture: payload.picture } : {}),
+      emailVerifiedAt: new Date(),
+    });
+  } catch (error) {
+    if (
+      error &&
+      typeof error === 'object' &&
+      'code' in error &&
+      error.code === 11000
+    ) {
+      throw new Error('GOOGLE_ACCOUNT_ALREADY_LINKED');
+    }
+
+    throw error;
+  }
 }
 
 export async function registerWithEmail(

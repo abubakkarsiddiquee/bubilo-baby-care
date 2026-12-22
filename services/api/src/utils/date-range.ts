@@ -26,6 +26,7 @@ export function getDateRange(
     Date.UTC(year, month - 1, day),
   );
 
+  // Validate calendar date.
   if (requestedDate.toISOString().slice(0, 10) !== date) {
     return null;
   }
@@ -65,12 +66,13 @@ export function getDateRange(
           Number(values.second),
         );
 
-        candidate -= representedAsUtc - candidate;
+        candidate += utcDate.getTime() - representedAsUtc;
       }
 
       return new Date(candidate);
     }
 
+    // Calculate the next calendar day's midnight.
     const nextDate = new Date(
       Date.UTC(year, month - 1, day + 1),
     );
@@ -80,6 +82,7 @@ export function getDateRange(
       endDate: getUtcTimeForLocalMidnight(nextDate),
     };
   } catch {
+    // Invalid IANA timezone or date conversion error.
     return null;
   }
 }

@@ -45,9 +45,13 @@ export async function apiRequest<T>(
   }
 
   const requestUrl = `${API_BASE_URL.replace(/\/+$/, '')}${path}`;
+  const method = (options.method ?? 'GET').toUpperCase();
 
   try {
-    console.log('API REQUEST URL:', requestUrl);
+    console.log('[API REQUEST]', {
+      method,
+      url: requestUrl,
+    });
 
     const response = await fetch(requestUrl, {
       ...options,
@@ -55,6 +59,12 @@ export async function apiRequest<T>(
     });
 
     if (response.status === 204) {
+      console.log('[API RESPONSE]', {
+        method,
+        status: response.status,
+        url: requestUrl,
+      });
+
       return undefined as T;
     }
 
@@ -64,6 +74,12 @@ export async function apiRequest<T>(
     const result: unknown = isJson
       ? await response.json().catch(() => null)
       : await response.text().catch(() => '');
+
+    console.log('[API RESPONSE]', {
+      method,
+      status: response.status,
+      ok: response.ok,
+    });
 
     if (!response.ok) {
       const errorResult = result as ApiErrorResponse | null;
@@ -79,7 +95,11 @@ export async function apiRequest<T>(
 
     return result as T;
   } catch (error) {
-    console.error('API REQUEST RAW ERROR:', error);
+    console.error('[API REQUEST ERROR]', {
+      method,
+      url: requestUrl,
+      error,
+    });
 
     if (error instanceof ApiError) {
       throw error;
