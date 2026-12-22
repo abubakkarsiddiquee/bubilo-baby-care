@@ -46,3 +46,7 @@ builds/
 
 # Local database backups
 /backups/
+
+# Local EAS build logs
+**/eas-build-log*.txt
+**/eas-raw-log*.txt
