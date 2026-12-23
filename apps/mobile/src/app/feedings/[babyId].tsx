@@ -39,6 +39,12 @@ import {
   type FeedingType,
 } from '@/features/feedings/feeding-types';
 
+import { FeedingReminderCard } from '@/features/feedings/feeding-reminder-card';
+
+import {
+  resetFeedingReminderAfterRecord,
+} from '@/features/feedings/feeding-reminder-service';
+
 import {
   AppButton,
   AppCard,
@@ -235,6 +241,19 @@ export default function FeedingTrackerScreen() {
           },
           tokens.accessToken,
         );
+
+        // Reset the local feeding reminder after a new record.
+        try {
+          await resetFeedingReminderAfterRecord(
+            babyId,
+            baby?.name ?? 'your baby',
+          );
+        } catch {
+          Alert.alert(
+            'Feeding saved',
+            'Your feeding record was saved, but the reminder could not be rescheduled. Please check notification permissions.',
+          );
+        }
       }
 
       resetForm();
@@ -412,6 +431,14 @@ export default function FeedingTrackerScreen() {
               {today}
             </AppText>
           </AppCard>
+
+          {/* Feeding reminder settings */}
+          {baby && babyId ? (
+            <FeedingReminderCard
+              babyId={babyId}
+              babyName={baby.name}
+            />
+          ) : null}
 
           <View style={styles.sectionHeader}>
             <View style={styles.sectionInfo}>

@@ -24,6 +24,11 @@ type SyncResult = {
   error?: string;
 };
 
+let activeSync: {
+  familyId: string;
+  promise: Promise<SyncResult>;
+} | null = null;
+
 function normalizeRecord<T extends Record<string, unknown>>(
   value: T,
   fallbackId: string,
@@ -134,23 +139,19 @@ async function processSyncItem(
   await removeOfflineRecord(item.recordId);
 }
 
-export async function syncPendingRecords(
+async function runSync(
   familyId: string,
   accessToken: string,
 ): Promise<SyncResult> {
-  if (!familyId) {
-    throw new Error('Family ID is required for offline sync.');
-  }
+  const items = await getPendingSyncItems(familyId);
 
   if (!(await hasInternet())) {
     return {
       synced: 0,
-      remaining: 0,
+      remaining: items.length,
       stoppedBecauseOffline: true,
     };
   }
-
-  const items = await getPendingSyncItems(familyId);
 
   let synced = 0;
 
@@ -189,4 +190,37 @@ export async function syncPendingRecords(
     remaining: remainingItems.length,
     stoppedBecauseOffline: false,
   };
+}
+
+export function syncPendingRecords(
+  familyId: string,
+  accessToken: string,
+): Promise<SyncResult> {
+  if (!familyId) {
+    return Promise.reject(
+      new Error('Family ID is required for offline sync.'),
+    );
+  }
+
+  // Prevent overlapping sync runs for the same family.
+  if (activeSync?.familyId === familyId) {
+    return activeSync.promise;
+  }
+
+  const promise = runSync(familyId, accessToken);
+
+  activeSync = {
+    familyId,
+    promise,
+  };
+
+  void promise.finally(() => {
+    if (activeSync?.promise === promise) {
+      activeSync = null;
+    }
+  }).catch(() => {
+    // The original promise handles the caller's error.
+  });
+
+  return promise;
 }

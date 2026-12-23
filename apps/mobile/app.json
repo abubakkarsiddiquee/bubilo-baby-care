@@ -1,3 +1,4 @@
+
 {
   "expo": {
     "name": "Bubilo",
@@ -43,7 +44,8 @@
         }
       ],
       "expo-sharing",
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": true,
