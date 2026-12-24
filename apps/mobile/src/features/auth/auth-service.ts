@@ -1,6 +1,4 @@
-
 import { Platform } from 'react-native';
-import { GoogleSignin } from '@react-native-google-signin/google-signin';
 
 import { apiRequest } from '@/lib/api/client';
 
@@ -32,14 +30,11 @@ type AcceptedResult = {
 
 type PasswordResetResult = {
   email: string;
-};
+}
 
 /**
- * Loads Google Sign-In only when a Google authentication
- * action is requested.
- *
- * This prevents Expo Go from crashing during app startup
- * because the native Google Sign-In module is unavailable.
+ * Loads the native Google Sign-In module only when Google authentication
+ * is requested. Do not add a static import for this native dependency.
  */
 async function getGoogleSignin() {
   if (Platform.OS === 'web') {
@@ -96,9 +91,7 @@ function validateAuthSession(session: AuthSession): AuthSession {
   return session;
 }
 
-// ============================================
 // Google Authentication
-// ============================================
 
 export async function signInWithGoogle(): Promise<AuthSession | null> {
   const GoogleSignin = await configureGoogleSignIn();
@@ -151,9 +144,7 @@ export async function signOutFromGoogle(): Promise<void> {
   }
 }
 
-// ============================================
 // Email Registration
-// ============================================
 
 export async function registerWithEmail(
   name: string,
@@ -175,9 +166,7 @@ export async function registerWithEmail(
   return response.data;
 }
 
-// ============================================
 // Email Verification
-// ============================================
 
 export async function verifyEmail(
   email: string,
@@ -214,9 +203,7 @@ export async function resendVerificationOtp(
   }
 }
 
-// ============================================
 // Email Login
-// ============================================
 
 export async function signInWithEmail(
   email: string,
@@ -237,9 +224,7 @@ export async function signInWithEmail(
   return validateAuthSession(response.data);
 }
 
-// ============================================
 // Password Reset
-// ============================================
 
 export async function requestPasswordReset(
   email: string,
@@ -277,9 +262,7 @@ export async function resetPassword(
   return response.data;
 }
 
-// ============================================
 // Session Management
-// ============================================
 
 export async function refreshSession(
   refreshToken: string,
@@ -304,9 +287,7 @@ export async function refreshSession(
   return response.data;
 }
 
-// ============================================
 // Current User
-// ============================================
 
 export async function getCurrentUser(
   accessToken: string,
@@ -328,9 +309,7 @@ export async function getCurrentUser(
   return response.data;
 }
 
-// ============================================
 // Backend Logout
-// ============================================
 
 export async function logoutFromBackend(
   refreshToken: string,

@@ -30,9 +30,7 @@ import type {
 } from '@/features/auth/auth-types';
 
 import { getBabies } from '@/features/babies/baby-service';
-
 import { syncPendingRecords } from '@/lib/offline/sync-engine';
-
 import { ApiError } from '@/lib/api/client';
 
 import {
@@ -61,7 +59,18 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 function isInvalidSessionError(error: unknown): boolean {
   return (
     error instanceof ApiError &&
-    (error.status === 401 || error.status === 403)
+    (
+      error.status === 401 ||
+      error.status === 403 ||
+      error.code === 'USER_NOT_FOUND'
+    )
+  );
+}
+
+function isMissingUserError(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    error.code === 'USER_NOT_FOUND'
   );
 }
 
@@ -83,22 +92,34 @@ export function AuthProvider({
     setUser(session.user);
   }, []);
 
-  // Restore the existing authenticated session.
+  // Restore authentication session.
   useEffect(() => {
     let active = true;
+    let invalidSessionConfirmed = false;
+
+    async function clearInvalidAccountSession() {
+      invalidSessionConfirmed = true;
+
+      await clearAuthStorage();
+
+      if (active) {
+        setUser(null);
+      }
+    }
 
     async function restoreSession() {
       try {
         const tokens = await getTokens();
 
-        if (!tokens) return;
+        if (!tokens) {
+          return;
+        }
 
         const cachedUser = await getStoredUser();
 
+        // Validate existing access token.
         try {
-          const currentUser = await getCurrentUser(
-            tokens.accessToken,
-          );
+          const currentUser = await getCurrentUser(tokens.accessToken);
 
           await saveStoredUser(currentUser);
 
@@ -108,6 +129,11 @@ export function AuthProvider({
 
           return;
         } catch (accessError) {
+          if (isMissingUserError(accessError)) {
+            await clearInvalidAccountSession();
+            return;
+          }
+
           if (!isInvalidSessionError(accessError)) {
             if (active && cachedUser) {
               setUser(cachedUser);
@@ -117,23 +143,24 @@ export function AuthProvider({
           }
         }
 
-        let refreshed;
+        // Refresh expired access token.
+        let refreshed: Awaited<ReturnType<typeof refreshSession>> | null =
+          null;
 
         try {
-          refreshed = await refreshSession(
-            tokens.refreshToken,
-          );
+          refreshed = await refreshSession(tokens.refreshToken);
         } catch (refreshError) {
           if (isInvalidSessionError(refreshError)) {
-            await clearAuthStorage();
-
-            if (active) {
-              setUser(null);
-            }
+            await clearInvalidAccountSession();
           } else if (active && cachedUser) {
+            // Preserve cached identity during temporary network failures.
             setUser(cachedUser);
           }
 
+          return;
+        }
+
+        if (!refreshed) {
           return;
         }
 
@@ -142,6 +169,7 @@ export function AuthProvider({
           refreshToken: refreshed.refreshToken,
         });
 
+        // Validate refreshed access token.
         try {
           const currentUser = await getCurrentUser(
             refreshed.accessToken,
@@ -154,11 +182,7 @@ export function AuthProvider({
           }
         } catch (profileError) {
           if (isInvalidSessionError(profileError)) {
-            await clearAuthStorage();
-
-            if (active) {
-              setUser(null);
-            }
+            await clearInvalidAccountSession();
           } else if (active && cachedUser) {
             setUser(cachedUser);
           }
@@ -166,12 +190,15 @@ export function AuthProvider({
       } catch (error) {
         console.error('SESSION RESTORATION FAILED:', error);
 
-        const cachedUser = await getStoredUser().catch(
-          () => null,
-        );
+        // Do not restore cached profile after confirmed invalid account.
+        if (!invalidSessionConfirmed) {
+          const cachedUser = await getStoredUser().catch(() => null);
 
-        if (active && cachedUser) {
-          setUser(cachedUser);
+          if (active && cachedUser) {
+            setUser(cachedUser);
+          }
+        } else if (active) {
+          setUser(null);
         }
       } finally {
         if (active) {
@@ -220,7 +247,6 @@ export function AuthProvider({
           return;
         }
 
-        // The active account's babies identify its family.
         const babies = await getBabies(tokens.accessToken);
 
         if (!active || babies.length === 0) {
@@ -250,11 +276,7 @@ export function AuthProvider({
           );
 
           if (result.error) {
-            console.warn(
-              'OFFLINE SYNC PAUSED:',
-              result.error,
-            );
-
+            console.warn('OFFLINE SYNC PAUSED:', result.error);
             break;
           }
 
@@ -265,27 +287,22 @@ export function AuthProvider({
           }
         }
       } catch (error) {
-        // Keep pending records locally if sync is unavailable.
         console.warn('OFFLINE SYNC UNAVAILABLE:', error);
       } finally {
         syncing = false;
       }
     }
 
-    // Try once when the authenticated session becomes available.
     void runSync();
 
-    // Retry automatically when internet connectivity changes.
-    const subscription = Network.addNetworkStateListener(
-      (state) => {
-        if (
-          state.isConnected === true &&
-          state.isInternetReachable !== false
-        ) {
-          void runSync();
-        }
-      },
-    );
+    const subscription = Network.addNetworkStateListener((state) => {
+      if (
+        state.isConnected === true &&
+        state.isInternetReachable !== false
+      ) {
+        void runSync();
+      }
+    });
 
     return () => {
       active = false;
@@ -293,6 +310,7 @@ export function AuthProvider({
     };
   }, [user, isLoading]);
 
+  // Google Sign-In.
   const signIn = useCallback(async () => {
     const session = await signInWithGoogle();
 
@@ -301,15 +319,16 @@ export function AuthProvider({
     }
   }, [persistSession]);
 
+  // Email and password Sign-In.
   const signInWithEmail = useCallback(
     async (email: string, password: string) => {
-      await persistSession(
-        await authenticateWithEmail(email, password),
-      );
+      const session = await authenticateWithEmail(email, password);
+      await persistSession(session);
     },
     [persistSession],
   );
 
+  // Email registration.
   const registerWithEmail = useCallback(
     async (name: string, email: string, password: string) => {
       await createEmailAccount(name, email, password);
@@ -317,40 +336,34 @@ export function AuthProvider({
     [],
   );
 
+  // Email OTP verification.
   const verifyEmail = useCallback(
     async (email: string, otp: string) => {
-      await persistSession(
-        await verifyEmailAddress(email, otp),
-      );
+      const session = await verifyEmailAddress(email, otp);
+      await persistSession(session);
     },
     [persistSession],
   );
 
-  const resendVerification = useCallback(
-    async (email: string) => {
-      await resendVerificationOtp(email);
-    },
-    [],
-  );
+  // Resend verification OTP.
+  const resendVerification = useCallback(async (email: string) => {
+    await resendVerificationOtp(email);
+  }, []);
 
-  const forgotPassword = useCallback(
-    async (email: string) => {
-      await requestPasswordReset(email);
-    },
-    [],
-  );
+  // Request password reset OTP.
+  const forgotPassword = useCallback(async (email: string) => {
+    await requestPasswordReset(email);
+  }, []);
 
+  // Reset account password.
   const resetPassword = useCallback(
-    async (
-      email: string,
-      otp: string,
-      newPassword: string,
-    ) => {
+    async (email: string, otp: string, newPassword: string) => {
       await resetAccountPassword(email, otp, newPassword);
     },
     [],
   );
 
+  // Sign out from backend and Google.
   const signOut = useCallback(async () => {
     try {
       const tokens = await getTokens();
@@ -392,9 +405,7 @@ export function useAuth(): AuthContextValue {
   const context = useContext(AuthContext);
 
   if (!context) {
-    throw new Error(
-      'useAuth must be used inside AuthProvider.',
-    );
+    throw new Error('useAuth must be used inside AuthProvider.');
   }
 
   return context;

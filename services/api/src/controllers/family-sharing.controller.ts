@@ -1,8 +1,11 @@
 ﻿import type { RequestHandler } from 'express';
 import type { AuthenticatedRequest } from '../middlewares/auth.middleware.js';
+
 import { FamilyMemberModel } from '../models/family-member.model.js';
 import { UserModel } from '../models/user.model.js';
+
 import { sendFamilyInvitationEmail } from '../services/email.service.js';
+
 import {
   acceptFamilyInvitation,
   acceptFamilyInvitationById,
@@ -19,27 +22,76 @@ function auth(req: Parameters<RequestHandler>[0]) {
   return req as AuthenticatedRequest;
 }
 
-function errorResponse(res: Parameters<RequestHandler>[1], error: unknown) {
-  const code = error instanceof Error ? error.message : 'UNKNOWN_ERROR';
+function errorResponse(
+  res: Parameters<RequestHandler>[1],
+  error: unknown,
+) {
+  const internalCode =
+    error instanceof Error ? error.message : 'UNKNOWN_ERROR';
+
   const known: Record<string, [number, string]> = {
-    CANNOT_INVITE_SELF: [400, 'You cannot invite your own email address.'],
-    ALREADY_FAMILY_MEMBER: [409, 'This user is already a family member.'],
-    INVITATION_ALREADY_PENDING: [409, 'An active invitation already exists.'],
-    INVITATION_INVALID_OR_EXPIRED: [400, 'Invitation is invalid, expired, or unavailable.'],
-    FAMILY_CONFLICT_HAS_BABY_DATA: [409, 'This account already belongs to a family with baby data. Existing data was not moved.'],
-    MEMBERSHIP_CHANGED_RETRY: [409, 'Membership changed. Please retry.'],
-    EMAIL_DELIVERY_FAILED: [502, 'Invitation email could not be delivered.'],
-    INVITER_NOT_FOUND: [404, 'Inviting account was not found.'],
+    CANNOT_INVITE_SELF: [
+      400,
+      'You cannot invite your own email address.',
+    ],
+
+    ALREADY_FAMILY_MEMBER: [
+      409,
+      'This user is already a family member.',
+    ],
+
+    INVITATION_ALREADY_PENDING: [
+      409,
+      'An active invitation already exists.',
+    ],
+
+    INVITATION_INVALID_OR_EXPIRED: [
+      400,
+      'Invitation is invalid, expired, or unavailable.',
+    ],
+
+    FAMILY_CONFLICT_HAS_BABY_DATA: [
+      409,
+      'This account already belongs to a family with baby data. Existing data was not moved.',
+    ],
+
+    MEMBERSHIP_CHANGED_RETRY: [
+      409,
+      'Membership changed. Please retry.',
+    ],
+
+    EMAIL_DELIVERY_FAILED: [
+      502,
+      'Invitation email could not be delivered.',
+    ],
+
+    INVITER_NOT_FOUND: [
+      404,
+      'Inviting account was not found.',
+    ],
   };
 
-  const [status, message] = known[code] ?? [
+  const knownError = known[internalCode];
+
+  if (!knownError) {
+    console.error(
+      `[FAMILY API ERROR] ${
+        error instanceof Error ? error.name : 'UnknownError'
+      }`,
+    );
+  }
+
+  const [status, message] = knownError ?? [
     500,
     'Unable to complete the family operation.',
   ];
 
   res.status(status).json({
     success: false,
-    error: { code, message },
+    error: {
+      code: knownError ? internalCode : 'INTERNAL_SERVER_ERROR',
+      message,
+    },
   });
 }
 
@@ -57,6 +109,7 @@ async function requireOwner(
         message: 'Active family membership is required.',
       },
     });
+
     return false;
   }
 
@@ -65,7 +118,9 @@ async function requireOwner(
     userId: request.user.userId,
     status: 'active',
     role: 'owner',
-  }).lean().exec();
+  })
+    .lean()
+    .exec();
 
   if (!membership) {
     res.status(403).json({
@@ -75,6 +130,7 @@ async function requireOwner(
         message: 'Only the family owner can perform this action.',
       },
     });
+
     return false;
   }
 
@@ -82,7 +138,11 @@ async function requireOwner(
 }
 
 // Get current family members and outgoing invitations.
-export const getFamilySharingController: RequestHandler = async (req, res, next) => {
+export const getFamilySharingController: RequestHandler = async (
+  req,
+  res,
+  next,
+) => {
   try {
     const request = auth(req);
 
@@ -94,18 +154,26 @@ export const getFamilySharingController: RequestHandler = async (req, res, next)
           message: 'Active family membership is required.',
         },
       });
+
       return;
     }
 
     const data = await listFamilySharing(request.familyId);
-    res.json({ success: true, data });
+
+    res.json({
+      success: true,
+      data,
+    });
   } catch (error) {
     next(error);
   }
 };
 
 // Get invitations sent to the currently authenticated user's email.
-export const getMyFamilyInvitationsController: RequestHandler = async (req, res) => {
+export const getMyFamilyInvitationsController: RequestHandler = async (
+  req,
+  res,
+) => {
   try {
     const request = auth(req);
 
@@ -117,6 +185,7 @@ export const getMyFamilyInvitationsController: RequestHandler = async (req, res)
           message: 'Authentication is required.',
         },
       });
+
       return;
     }
 
@@ -126,7 +195,9 @@ export const getMyFamilyInvitationsController: RequestHandler = async (req, res)
 
     res.json({
       success: true,
-      data: { invitations },
+      data: {
+        invitations,
+      },
     });
   } catch (error) {
     errorResponse(res, error);
@@ -134,16 +205,26 @@ export const getMyFamilyInvitationsController: RequestHandler = async (req, res)
 };
 
 // Create and email a family invitation.
-export const createFamilyInvitationController: RequestHandler = async (req, res) => {
+export const createFamilyInvitationController: RequestHandler = async (
+  req,
+  res,
+) => {
   try {
-    if (!(await requireOwner(req, res))) return;
+    if (!(await requireOwner(req, res))) {
+      return;
+    }
 
     const request = auth(req);
-    const email = typeof req.body?.email === 'string'
-      ? req.body.email.trim().toLowerCase()
-      : '';
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 320) {
+    const email =
+      typeof req.body?.email === 'string'
+        ? req.body.email.trim().toLowerCase()
+        : '';
+
+    if (
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+      email.length > 320
+    ) {
       res.status(400).json({
         success: false,
         error: {
@@ -151,6 +232,7 @@ export const createFamilyInvitationController: RequestHandler = async (req, res)
           message: 'A valid email address is required.',
         },
       });
+
       return;
     }
 
@@ -191,14 +273,23 @@ export const createFamilyInvitationController: RequestHandler = async (req, res)
 };
 
 // Accept invitation using the existing deep-link token.
-export const acceptFamilyInvitationController: RequestHandler = async (req, res) => {
+export const acceptFamilyInvitationController: RequestHandler = async (
+  req,
+  res,
+) => {
   try {
     const request = auth(req);
-    const token = typeof req.body?.token === 'string'
-      ? req.body.token.trim()
-      : '';
 
-    if (!request.user || token.length < 32 || token.length > 256) {
+    const token =
+      typeof req.body?.token === 'string'
+        ? req.body.token.trim()
+        : '';
+
+    if (
+      !request.user ||
+      token.length < 32 ||
+      token.length > 256
+    ) {
       res.status(400).json({
         success: false,
         error: {
@@ -206,6 +297,7 @@ export const acceptFamilyInvitationController: RequestHandler = async (req, res)
           message: 'A valid invitation token is required.',
         },
       });
+
       return;
     }
 
@@ -226,14 +318,22 @@ export const acceptFamilyInvitationController: RequestHandler = async (req, res)
 };
 
 // Accept invitation from the Family tab using invitation ID.
-export const acceptFamilyInvitationByIdController: RequestHandler = async (req, res) => {
+export const acceptFamilyInvitationByIdController: RequestHandler = async (
+  req,
+  res,
+) => {
   try {
     const request = auth(req);
-    const invitationId = typeof req.body?.invitationId === 'string'
-      ? req.body.invitationId.trim()
-      : '';
 
-    if (!request.user?.userId || !/^[a-f\d]{24}$/i.test(invitationId)) {
+    const invitationId =
+      typeof req.body?.invitationId === 'string'
+        ? req.body.invitationId.trim()
+        : '';
+
+    if (
+      !request.user?.userId ||
+      !/^[a-f\d]{24}$/i.test(invitationId)
+    ) {
       res.status(400).json({
         success: false,
         error: {
@@ -241,6 +341,7 @@ export const acceptFamilyInvitationByIdController: RequestHandler = async (req, 
           message: 'A valid invitation ID is required.',
         },
       });
+
       return;
     }
 
@@ -261,14 +362,23 @@ export const acceptFamilyInvitationByIdController: RequestHandler = async (req, 
 };
 
 // Reject invitation using the existing deep-link token.
-export const rejectFamilyInvitationController: RequestHandler = async (req, res) => {
+export const rejectFamilyInvitationController: RequestHandler = async (
+  req,
+  res,
+) => {
   try {
     const request = auth(req);
-    const token = typeof req.body?.token === 'string'
-      ? req.body.token.trim()
-      : '';
 
-    if (!request.user || token.length < 32 || token.length > 256) {
+    const token =
+      typeof req.body?.token === 'string'
+        ? req.body.token.trim()
+        : '';
+
+    if (
+      !request.user ||
+      token.length < 32 ||
+      token.length > 256
+    ) {
       res.status(400).json({
         success: false,
         error: {
@@ -276,6 +386,7 @@ export const rejectFamilyInvitationController: RequestHandler = async (req, res)
           message: 'A valid invitation token is required.',
         },
       });
+
       return;
     }
 
@@ -292,6 +403,7 @@ export const rejectFamilyInvitationController: RequestHandler = async (req, res)
           message: 'Invitation was not found or is no longer active.',
         },
       });
+
       return;
     }
 
@@ -305,14 +417,22 @@ export const rejectFamilyInvitationController: RequestHandler = async (req, res)
 };
 
 // Reject invitation from the Family tab using invitation ID.
-export const rejectFamilyInvitationByIdController: RequestHandler = async (req, res) => {
+export const rejectFamilyInvitationByIdController: RequestHandler = async (
+  req,
+  res,
+) => {
   try {
     const request = auth(req);
-    const invitationId = typeof req.body?.invitationId === 'string'
-      ? req.body.invitationId.trim()
-      : '';
 
-    if (!request.user?.email || !/^[a-f\d]{24}$/i.test(invitationId)) {
+    const invitationId =
+      typeof req.body?.invitationId === 'string'
+        ? req.body.invitationId.trim()
+        : '';
+
+    if (
+      !request.user?.email ||
+      !/^[a-f\d]{24}$/i.test(invitationId)
+    ) {
       res.status(400).json({
         success: false,
         error: {
@@ -320,6 +440,7 @@ export const rejectFamilyInvitationByIdController: RequestHandler = async (req, 
           message: 'A valid invitation ID is required.',
         },
       });
+
       return;
     }
 
@@ -336,6 +457,7 @@ export const rejectFamilyInvitationByIdController: RequestHandler = async (req, 
           message: 'Invitation was not found or is no longer active.',
         },
       });
+
       return;
     }
 
@@ -349,11 +471,17 @@ export const rejectFamilyInvitationByIdController: RequestHandler = async (req, 
 };
 
 // Revoke an outgoing invitation.
-export const revokeFamilyInvitationController: RequestHandler = async (req, res) => {
+export const revokeFamilyInvitationController: RequestHandler = async (
+  req,
+  res,
+) => {
   try {
-    if (!(await requireOwner(req, res))) return;
+    if (!(await requireOwner(req, res))) {
+      return;
+    }
 
     const request = auth(req);
+
     const revoked = await revokeFamilyInvitation(
       request.familyId!,
       String(req.params.invitationId),
@@ -367,6 +495,7 @@ export const revokeFamilyInvitationController: RequestHandler = async (req, res)
           message: 'Active invitation was not found.',
         },
       });
+
       return;
     }
 
@@ -380,11 +509,17 @@ export const revokeFamilyInvitationController: RequestHandler = async (req, res)
 };
 
 // Remove a family member.
-export const removeFamilyMemberController: RequestHandler = async (req, res) => {
+export const removeFamilyMemberController: RequestHandler = async (
+  req,
+  res,
+) => {
   try {
-    if (!(await requireOwner(req, res))) return;
+    if (!(await requireOwner(req, res))) {
+      return;
+    }
 
     const request = auth(req);
+
     const result = await removeFamilyMember(
       request.familyId!,
       String(req.params.userId),
@@ -399,6 +534,7 @@ export const removeFamilyMemberController: RequestHandler = async (req, res) => 
           message: 'The family owner cannot be removed.',
         },
       });
+
       return;
     }
 
@@ -410,6 +546,7 @@ export const removeFamilyMemberController: RequestHandler = async (req, res) => 
           message: 'Active family member was not found.',
         },
       });
+
       return;
     }
 

@@ -2,10 +2,10 @@
 import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { OAuth2Client } from 'google-auth-library';
-import { revokeAllSessionsForUser } from './session.service.js';
 
 import { env } from '../config/env.js';
 import { UserModel } from '../models/user.model.js';
+import { revokeAllSessionsForUser } from './session.service.js';
 import {
   sendVerificationEmail,
   sendPasswordResetEmail,
@@ -17,6 +17,12 @@ const OTP_EXPIRY_MS = 10 * 60 * 1000;
 const RESEND_INTERVAL_MS = 60 * 1000;
 const MAX_OTP_ATTEMPTS = 5;
 const BCRYPT_ROUNDS = 12;
+
+// Used to keep unknown-email login timing similar to wrong-password login.
+const DUMMY_PASSWORD_HASH_PROMISE = bcrypt.hash(
+  'bubilo-invalid-dummy-password',
+  BCRYPT_ROUNDS,
+);
 
 function hashOtp(otp: string): string {
   return createHash('sha256')
@@ -48,9 +54,7 @@ function validatePassword(password: string): void {
   }
 }
 
-function checkResendCooldown(
-  lastSentAt?: Date | null,
-): void {
+function checkResendCooldown(lastSentAt?: Date | null): void {
   if (
     lastSentAt &&
     Date.now() - lastSentAt.getTime() < RESEND_INTERVAL_MS
@@ -58,7 +62,6 @@ function checkResendCooldown(
     throw new Error('OTP_RESEND_TOO_SOON');
   }
 }
-
 
 export async function authenticateWithGoogle(idToken: string) {
   const ticket = await googleClient.verifyIdToken({
@@ -82,7 +85,6 @@ export async function authenticateWithGoogle(idToken: string) {
 
   const email = payload.email.toLowerCase().trim();
 
-  // 1. This Google identity is already linked.
   const existingGoogleUser = await UserModel.findOne({
     googleSub: payload.sub,
   }).exec();
@@ -100,13 +102,11 @@ export async function authenticateWithGoogle(idToken: string) {
     return existingGoogleUser;
   }
 
-  // 2. Find an existing email/password account.
   const existingEmailUser = await UserModel.findOne({
     email,
   }).exec();
 
   if (existingEmailUser) {
-    // Link only if the account has no other Google identity.
     if (
       existingEmailUser.googleSub &&
       existingEmailUser.googleSub !== payload.sub
@@ -126,7 +126,6 @@ export async function authenticateWithGoogle(idToken: string) {
       updates.picture = payload.picture;
     }
 
-    // Google has verified ownership of this email.
     if (!existingEmailUser.emailVerifiedAt) {
       updates.emailVerifiedAt = new Date();
     }
@@ -154,7 +153,6 @@ export async function authenticateWithGoogle(idToken: string) {
         return linkedUser;
       }
 
-      // Handle a concurrent linking request safely.
       const alreadyLinkedUser = await UserModel.findOne({
         googleSub: payload.sub,
       }).exec();
@@ -178,7 +176,6 @@ export async function authenticateWithGoogle(idToken: string) {
     }
   }
 
-  // 3. No existing account: create a new Google account.
   try {
     return await UserModel.create({
       googleSub: payload.sub,
@@ -236,7 +233,7 @@ export async function registerWithEmail(
     emailVerificationLastSentAt: new Date(),
   });
 
-   try {
+  try {
     await sendVerificationEmail(user.email, user.name, otp);
   } catch {
     await UserModel.deleteOne({
@@ -250,47 +247,83 @@ export async function registerWithEmail(
   return { email: user.email };
 }
 
+// Atomically reserve OTP attempts and consume a valid OTP once.
 export async function verifyEmailOtp(email: string, otp: string) {
-  const user = await UserModel.findOne({
-    email: email.toLowerCase().trim(),
-  })
+  const normalizedEmail = email.toLowerCase().trim();
+  const now = new Date();
+
+  const user = await UserModel.findOneAndUpdate(
+    {
+      email: normalizedEmail,
+      emailVerifiedAt: { $exists: false },
+      emailVerificationOtpHash: { $exists: true },
+      emailVerificationOtpExpiresAt: { $gt: now },
+      emailVerificationAttempts: { $lt: MAX_OTP_ATTEMPTS },
+    },
+    {
+      $inc: {
+        emailVerificationAttempts: 1,
+      },
+    },
+    {
+      new: true,
+    },
+  )
     .select('+emailVerificationOtpHash +emailVerificationOtpExpiresAt')
     .exec();
 
   if (!user) {
-    throw new Error('INVALID_OR_EXPIRED_OTP');
-  }
+    const existingUser = await UserModel.findOne({
+      email: normalizedEmail,
+    })
+      .select('emailVerifiedAt emailVerificationAttempts')
+      .exec();
 
-  if (user.emailVerifiedAt) {
-    throw new Error('EMAIL_ALREADY_VERIFIED');
+    if (existingUser?.emailVerifiedAt) {
+      throw new Error('EMAIL_ALREADY_VERIFIED');
+    }
+
+    if (
+      existingUser &&
+      (existingUser.emailVerificationAttempts ?? 0) >= MAX_OTP_ATTEMPTS
+    ) {
+      throw new Error('OTP_ATTEMPTS_EXCEEDED');
+    }
+
+    throw new Error('INVALID_OR_EXPIRED_OTP');
   }
 
   if (
     !user.emailVerificationOtpHash ||
-    !user.emailVerificationOtpExpiresAt ||
-    user.emailVerificationOtpExpiresAt.getTime() <= Date.now()
+    !verifyOtp(otp, user.emailVerificationOtpHash)
   ) {
     throw new Error('INVALID_OR_EXPIRED_OTP');
   }
 
-  if ((user.emailVerificationAttempts ?? 0) >= MAX_OTP_ATTEMPTS) {
-    throw new Error('OTP_ATTEMPTS_EXCEEDED');
-  }
+  const verifiedAt = new Date();
 
-  user.emailVerificationAttempts =
-    (user.emailVerificationAttempts ?? 0) + 1;
+  const result = await UserModel.updateOne(
+    {
+      _id: user._id,
+      emailVerifiedAt: { $exists: false },
+      emailVerificationOtpHash: user.emailVerificationOtpHash,
+      emailVerificationOtpExpiresAt: { $gt: verifiedAt },
+    },
+    {
+      $set: {
+        emailVerifiedAt: verifiedAt,
+        emailVerificationAttempts: 0,
+      },
+      $unset: {
+        emailVerificationOtpHash: 1,
+        emailVerificationOtpExpiresAt: 1,
+      },
+    },
+  ).exec();
 
-  if (!verifyOtp(otp, user.emailVerificationOtpHash)) {
-    await user.save();
+  if (result.modifiedCount !== 1) {
     throw new Error('INVALID_OR_EXPIRED_OTP');
   }
-
-  user.emailVerifiedAt = new Date();
-  user.emailVerificationOtpHash = undefined;
-  user.emailVerificationOtpExpiresAt = undefined;
-  user.emailVerificationAttempts = 0;
-
-  await user.save();
 
   return {
     id: user._id.toString(),
@@ -300,10 +333,13 @@ export async function verifyEmailOtp(email: string, otp: string) {
     createdAt: user.createdAt,
   };
 }
+
 export async function resendVerificationOtp(email: string) {
   const user = await UserModel.findOne({
     email: email.toLowerCase().trim(),
-  }).select('+emailVerificationOtpHash').exec();
+  })
+    .select('+emailVerificationOtpHash')
+    .exec();
 
   if (!user || user.emailVerifiedAt) {
     throw new Error('VERIFICATION_NOT_AVAILABLE');
@@ -313,13 +349,19 @@ export async function resendVerificationOtp(email: string) {
 
   const otp = generateOtp();
 
+  // Send first so a delivery failure does not overwrite the previous OTP.
+  try {
+    await sendVerificationEmail(user.email, user.name, otp);
+  } catch {
+    throw new Error('EMAIL_DELIVERY_FAILED');
+  }
+
   user.emailVerificationOtpHash = hashOtp(otp);
   user.emailVerificationOtpExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
   user.emailVerificationAttempts = 0;
   user.emailVerificationLastSentAt = new Date();
 
   await user.save();
-  await sendVerificationEmail(user.email, user.name, otp);
 
   return { email: user.email };
 }
@@ -330,18 +372,19 @@ export async function authenticateWithEmail(
 ) {
   const user = await UserModel.findOne({
     email: email.toLowerCase().trim(),
-  }).select('+passwordHash').exec();
+  })
+    .select('+passwordHash')
+    .exec();
 
-  if (!user?.passwordHash) {
-    throw new Error('INVALID_CREDENTIALS');
-  }
+  const hashToCompare =
+    user?.passwordHash ?? (await DUMMY_PASSWORD_HASH_PROMISE);
 
   const passwordMatches = await bcrypt.compare(
     password,
-    user.passwordHash,
+    hashToCompare,
   );
 
-  if (!passwordMatches) {
+  if (!user?.passwordHash || !passwordMatches) {
     throw new Error('INVALID_CREDENTIALS');
   }
 
@@ -355,9 +398,10 @@ export async function authenticateWithEmail(
 export async function requestPasswordReset(email: string) {
   const user = await UserModel.findOne({
     email: email.toLowerCase().trim(),
-  }).select('+passwordResetTokenHash').exec();
+  })
+    .select('+passwordResetTokenHash')
+    .exec();
 
-  // Do not reveal whether an account exists.
   if (!user || !user.passwordHash || !user.emailVerifiedAt) {
     return { accepted: true };
   }
@@ -366,6 +410,13 @@ export async function requestPasswordReset(email: string) {
 
   const otp = generateOtp();
 
+  // Send first so a delivery failure does not overwrite the previous OTP.
+  try {
+    await sendPasswordResetEmail(user.email, user.name, otp);
+  } catch {
+    throw new Error('EMAIL_DELIVERY_FAILED');
+  }
+
   user.passwordResetTokenHash = hashOtp(otp);
   user.passwordResetExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
   user.passwordResetAttempts = 0;
@@ -373,11 +424,10 @@ export async function requestPasswordReset(email: string) {
 
   await user.save();
 
-  await sendPasswordResetEmail(user.email, user.name, otp);
-
   return { accepted: true };
 }
 
+// Atomically reserve reset attempts and consume a valid reset token once.
 export async function resetPassword(
   email: string,
   otp: string,
@@ -385,38 +435,80 @@ export async function resetPassword(
 ) {
   validatePassword(newPassword);
 
-  const user = await UserModel.findOne({
-    email: email.toLowerCase().trim(),
-  }).select('+passwordHash +passwordResetTokenHash +passwordResetExpiresAt').exec();
+  const normalizedEmail = email.toLowerCase().trim();
+  const now = new Date();
+
+  const user = await UserModel.findOneAndUpdate(
+    {
+      email: normalizedEmail,
+      passwordHash: { $exists: true },
+      passwordResetTokenHash: { $exists: true },
+      passwordResetExpiresAt: { $gt: now },
+      passwordResetAttempts: { $lt: MAX_OTP_ATTEMPTS },
+    },
+    {
+      $inc: {
+        passwordResetAttempts: 1,
+      },
+    },
+    {
+      new: true,
+    },
+  )
+    .select('+passwordHash +passwordResetTokenHash +passwordResetExpiresAt')
+    .exec();
+
+  if (!user) {
+    const existingUser = await UserModel.findOne({
+      email: normalizedEmail,
+    })
+      .select('passwordResetAttempts')
+      .exec();
+
+    if (
+      existingUser &&
+      (existingUser.passwordResetAttempts ?? 0) >= MAX_OTP_ATTEMPTS
+    ) {
+      throw new Error('RESET_ATTEMPTS_EXCEEDED');
+    }
+
+    throw new Error('INVALID_OR_EXPIRED_RESET_CODE');
+  }
 
   if (
-    !user ||
     !user.passwordHash ||
     !user.passwordResetTokenHash ||
-    !user.passwordResetExpiresAt ||
-    user.passwordResetExpiresAt.getTime() <= Date.now()
+    !verifyOtp(otp, user.passwordResetTokenHash)
   ) {
     throw new Error('INVALID_OR_EXPIRED_RESET_CODE');
   }
 
-  if ((user.passwordResetAttempts ?? 0) >= MAX_OTP_ATTEMPTS) {
-    throw new Error('RESET_ATTEMPTS_EXCEEDED');
-  }
+  const newPasswordHash = await bcrypt.hash(
+    newPassword,
+    BCRYPT_ROUNDS,
+  );
 
-  user.passwordResetAttempts =
-    (user.passwordResetAttempts ?? 0) + 1;
+  const result = await UserModel.updateOne(
+    {
+      _id: user._id,
+      passwordResetTokenHash: user.passwordResetTokenHash,
+      passwordResetExpiresAt: { $gt: new Date() },
+    },
+    {
+      $set: {
+        passwordHash: newPasswordHash,
+        passwordResetAttempts: 0,
+      },
+      $unset: {
+        passwordResetTokenHash: 1,
+        passwordResetExpiresAt: 1,
+      },
+    },
+  ).exec();
 
-  if (!verifyOtp(otp, user.passwordResetTokenHash)) {
-    await user.save();
+  if (result.modifiedCount !== 1) {
     throw new Error('INVALID_OR_EXPIRED_RESET_CODE');
   }
-
-  user.passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
-  user.passwordResetTokenHash = undefined;
-  user.passwordResetExpiresAt = undefined;
-  user.passwordResetAttempts = 0;
-
-    await user.save();
 
   await revokeAllSessionsForUser(user.id);
 

@@ -14,9 +14,5 @@
     "ios": "npm run ios --workspace=@bubilo/mobile",
     "web": "npm run web --workspace=@bubilo/mobile"
   },
-  "dependencies": {
-    "expo-print": "~58.0.9",
-    "expo-sharing": "~58.0.24",
-    "react-native-svg": "15.16.0"
-  }
+  "overrides": {}
 }
