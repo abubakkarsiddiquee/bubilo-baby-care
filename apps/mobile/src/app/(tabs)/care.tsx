@@ -8,6 +8,7 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 
 import { AppCard, AppText } from '@/components/ui';
@@ -81,7 +82,7 @@ export default function CareTabScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
         <AppText variant="heading">Care</AppText>
         <AppText variant="body" color="textSecondary">
@@ -169,7 +170,7 @@ export default function CareTabScreen() {
           ))}
         </ScrollView>
       )}
-    </View>
+    </SafeAreaView>
   );
 }
 

@@ -1,5 +1,7 @@
+﻿
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, typography } from '@/theme';
@@ -10,103 +12,95 @@ export default function TabLayout() {
   const baseTabBarHeight = 66;
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
+    <>
+      <StatusBar style="dark" />
 
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textSecondary,
+      <Tabs
+        screenOptions={{
+          headerShown: false,
 
-        tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
-          borderTopWidth: 1,
+          tabBarActiveTintColor: colors.primary,
+          tabBarInactiveTintColor: colors.textSecondary,
 
-          height: baseTabBarHeight + insets.bottom,
+          tabBarStyle: {
+            backgroundColor: colors.surface,
+            borderTopColor: colors.border,
+            borderTopWidth: 1,
 
-          paddingTop: 7,
-          paddingBottom: insets.bottom > 0 ? insets.bottom : 7,
+            height: baseTabBarHeight + insets.bottom,
 
-          elevation: 8,
-        },
+            paddingTop: 7,
+            paddingBottom: insets.bottom > 0 ? insets.bottom : 7,
 
-        tabBarLabelStyle: {
-          fontSize: typography.sizes.xs,
-          fontWeight: typography.weights.semibold,
-        },
+            elevation: 8,
+          },
 
-        tabBarItemStyle: {
-          paddingVertical: 2,
-        },
+          tabBarLabelStyle: {
+            fontSize: typography.sizes.xs,
+            fontWeight: typography.weights.semibold,
+          },
 
-        tabBarHideOnKeyboard: true,
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Home',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="home-outline" color={String(colors.primary)} size={size} />
-          ),
+          tabBarItemStyle: {
+            paddingVertical: 2,
+          },
+
+          tabBarHideOnKeyboard: true,
         }}
-      />
+      >
+        <Tabs.Screen
+          name="index"
+          options={{
+            title: 'Home',
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="home-outline" color={String(color ?? colors.primary)} size={size} />
+            ),
+          }}
+        />
 
-     <Tabs.Screen
-  name="feeding"
-  options={{
-    title: 'Feeding',
-    sceneStyle: {
-      paddingTop: insets.top,
-    },
-    tabBarIcon: ({ size, focused }) => (
-      <Ionicons
-        name="restaurant-outline"
-        color={String(colors.primary)}
-        size={size}
-      />
-    ),
-  }}
-/>
+        <Tabs.Screen
+          name="feeding"
+          options={{
+            title: 'Feeding',
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons
+                name="restaurant-outline"
+                color={String(color ?? colors.primary)}
+                size={size}
+              />
+            ),
+          }}
+        />
 
-      <Tabs.Screen
-        name="care"
-        options={{
-          title: 'Care',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="heart-outline" color={String(colors.primary)} size={size} />
-          ),
-        }}
-      />
+        <Tabs.Screen
+          name="care"
+          options={{
+            title: 'Care',
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="heart-outline" color={String(color ?? colors.primary)} size={size} />
+            ),
+          }}
+        />
 
-      <Tabs.Screen
+        <Tabs.Screen
+          name="family"
+          options={{
+            title: 'Family',
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="people-outline" color={String(color ?? colors.primary)} size={size} />
+            ),
+          }}
+        />
 
-        name="family"
-
-        options={{
-
-          title: 'Family',
-
-          tabBarIcon: ({ color, size }) => (
-
-            <Ionicons name="people-outline" color={String(colors.primary)} size={size} />
-
-          ),
-
-        }}
-
-      />
-
-      
-      <Tabs.Screen
-        name="history"
-        options={{
-          title: 'History',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="time-outline" color={String(colors.primary)} size={size} />
-          ),
-        }}
-      />
-    </Tabs>
+        <Tabs.Screen
+          name="history"
+          options={{
+            title: 'History',
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="time-outline" color={String(color ?? colors.primary)} size={size} />
+            ),
+          }}
+        />
+      </Tabs>
+    </>
   );
 }

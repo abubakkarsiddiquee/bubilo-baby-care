@@ -9,6 +9,7 @@ import {
   View,
   Pressable,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 
 import { AppButton, AppCard, AppText } from '@/components/ui';
@@ -298,11 +299,11 @@ export default function FamilyScreen() {
   }
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-      refreshControl={
-        <RefreshControl
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
           refreshing={refreshing}
           onRefresh={() => void loadFamily(true)}
         />
@@ -531,6 +532,7 @@ export default function FamilyScreen() {
         </>
       ) : null}
     </ScrollView>
+  </SafeAreaView>
   );
 }
 

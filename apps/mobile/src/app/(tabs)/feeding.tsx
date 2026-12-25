@@ -9,13 +9,14 @@ import {
   View,
 } from 'react-native';
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppCard, AppText } from '@/components/ui';
 import { getBabies } from '@/features/babies/baby-service';
 import type { BabyProfile } from '@/features/babies/baby-types';
 import { getTokens } from '@/lib/storage/token-storage';
 import { useAuth } from '@/providers/auth-provider';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 
 export default function FeedingTabScreen() {
   const router = useRouter();
@@ -81,9 +82,10 @@ export default function FeedingTabScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
         <AppText variant="heading">Feeding</AppText>
+
         <AppText variant="body" color="textSecondary">
           Select a baby to manage feeding records.
         </AppText>
@@ -96,30 +98,42 @@ export default function FeedingTabScreen() {
       ) : error ? (
         <View style={styles.messageContainer}>
           <AppText variant="subtitle">Something went wrong</AppText>
+
           <AppText color="textSecondary">{error}</AppText>
-          <Pressable style={styles.retryButton} onPress={() => {
-            setLoading(true);
-            void loadBabies();
-          }}>
-            <AppText variant="label" color="white">Try again</AppText>
+
+          <Pressable
+            style={styles.retryButton}
+            onPress={() => {
+              setLoading(true);
+              void loadBabies();
+            }}
+          >
+            <AppText variant="label" color="white">
+              Try again
+            </AppText>
           </Pressable>
         </View>
       ) : babies.length === 0 ? (
         <View style={styles.messageContainer}>
           <AppText variant="subtitle">No baby profiles yet</AppText>
+
           <AppText color="textSecondary">
             Add a baby profile before tracking feedings.
           </AppText>
+
           <Pressable
             style={styles.retryButton}
             onPress={() => router.push('/babies/new')}
           >
-            <AppText variant="label" color="white">Add Baby</AppText>
+            <AppText variant="label" color="white">
+              Add Baby
+            </AppText>
           </Pressable>
         </View>
       ) : (
         <ScrollView
           contentContainerStyle={styles.list}
+          showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -144,22 +158,26 @@ export default function FeedingTabScreen() {
                   </View>
 
                   <View style={styles.babyInfo}>
-                    <AppText variant="subtitle">{baby.name}</AppText>
+                    <AppText variant="subtitle">
+                      {baby.name}
+                    </AppText>
+
                     <AppText variant="caption" color="textSecondary">
-                      Date of birth: {new Date(baby.dateOfBirth).toLocaleDateString()}
+                      Date of birth:{' '}
+                      {new Date(baby.dateOfBirth).toLocaleDateString()}
                     </AppText>
                   </View>
 
                   <AppText variant="label" color="primary">
-                     Open → 
-                 </AppText>
+                    Open →
+                  </AppText>
                 </View>
               </AppCard>
             </Pressable>
           ))}
         </ScrollView>
       )}
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -169,19 +187,23 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     padding: spacing.lg,
   },
+
   header: {
     gap: spacing.xs,
     marginBottom: spacing.xl,
   },
+
   list: {
     gap: spacing.md,
     paddingBottom: spacing.xl,
   },
+
   babyCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
   },
+
   avatar: {
     width: 48,
     height: 48,
@@ -190,21 +212,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+
   babyInfo: {
     flex: 1,
     gap: spacing.xs,
   },
+
   center: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
+
   messageContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     gap: spacing.md,
   },
+
   retryButton: {
     backgroundColor: colors.button,
     paddingHorizontal: spacing.xl,

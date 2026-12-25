@@ -7,14 +7,16 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Redirect } from 'expo-router';
 
 import { useAuth } from '@/providers/auth-provider';
+import { AuthInput } from '@/components/ui/AuthInput';
+import { AppButton } from '@/components/ui/AppButton';
+import { AppText } from '@/components/ui/AppText';
+import { colors, radius, spacing, typography } from '@/theme';
 
 type Screen = 'signin' | 'signup' | 'verify' | 'forgot' | 'reset';
 
@@ -32,9 +34,12 @@ export default function LoginScreen() {
   } = useAuth();
 
   const [screen, setScreen] = useState<Screen>('signin');
+
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [signupConfirmPassword, setSignupConfirmPassword] = useState('');
+
   const [otp, setOtp] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -48,6 +53,7 @@ export default function LoginScreen() {
     setError('');
     setNotice('');
     setOtp('');
+    setSignupConfirmPassword('');
   }
 
   function showError(err: unknown) {
@@ -83,13 +89,18 @@ export default function LoginScreen() {
   }
 
   async function handleSignUp() {
-    if (!name.trim() || !email.trim() || !password) {
+    if (!name.trim() || !email.trim() || !password || !signupConfirmPassword) {
       setError('Please complete all fields.');
       return;
     }
 
     if (password.length < 8) {
       setError('Password must be at least 8 characters.');
+      return;
+    }
+
+    if (password !== signupConfirmPassword) {
+      setError('Passwords do not match.');
       return;
     }
 
@@ -105,7 +116,7 @@ export default function LoginScreen() {
     });
   }
 
-    async function handleVerify() {
+  async function handleVerify() {
     if (!/^\d{6}$/.test(otp)) {
       setError('Enter the 6-digit verification code.');
       return;
@@ -178,7 +189,7 @@ export default function LoginScreen() {
   if (isLoading) {
     return (
       <View style={styles.loading}>
-        <ActivityIndicator size="large" color="#315C45" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
@@ -198,70 +209,12 @@ export default function LoginScreen() {
   };
 
   const description: Record<Screen, string> = {
-    signin: 'Your family’s baby care journey continues here.',
-    signup: 'Start keeping every little detail of your baby’s care organized.',
+    signin: "Your family's baby care journey continues here.",
+    signup: "Start keeping every little detail of your baby's care organized.",
     verify: `Enter the 6-digit code sent to ${email}.`,
     forgot: 'Enter your email address to receive a password reset code.',
     reset: 'Enter the reset code and choose a new password.',
   };
-
-  function field(
-    placeholder: string,
-    value: string,
-    onChangeText: (value: string) => void,
-    options?: {
-      secure?: boolean;
-      keyboard?: 'default' | 'email-address' | 'number-pad';
-      autoCapitalize?: 'none' | 'words';
-    },
-  ) {
-    return (
-      <TextInput
-        style={styles.input}
-        placeholder={placeholder}
-        placeholderTextColor="#9AA69C"
-        value={value}
-        onChangeText={onChangeText}
-        secureTextEntry={options?.secure}
-        keyboardType={options?.keyboard ?? 'default'}
-        autoCapitalize={options?.autoCapitalize ?? 'none'}
-        autoCorrect={false}
-        editable={!busy}
-      />
-    );
-  }
-
-  function actionButton(
-    label: string,
-    onPress: () => void,
-    secondary = false,
-  ) {
-    return (
-      <Pressable
-        onPress={onPress}
-        disabled={busy}
-        style={({ pressed }) => [
-          secondary ? styles.secondaryButton : styles.primaryButton,
-          pressed && styles.pressed,
-          busy && styles.disabled,
-        ]}
-      >
-        {busy && !secondary ? (
-          <ActivityIndicator color="#FFFFFF" />
-        ) : (
-          <Text
-            style={
-              secondary
-                ? styles.secondaryButtonText
-                : styles.primaryButtonText
-            }
-          >
-            {label}
-          </Text>
-        )}
-      </Pressable>
-    );
-  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -272,225 +225,340 @@ export default function LoginScreen() {
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
           <View style={styles.topSection}>
             <View style={styles.logoMark}>
-              <Text style={styles.logoLetter}>b.</Text>
+              <AppText variant="heading" color="white" style={styles.logoLetter}>
+                b.
+              </AppText>
             </View>
-            <Text style={styles.brand}>bubilo</Text>
-            <Text style={styles.tagline}>
+
+            <AppText variant="heading" color="primary" style={styles.brand}>
+              bubilo
+            </AppText>
+
+            <AppText variant="caption" color="textSecondary">
               Every little moment matters.
-            </Text>
+            </AppText>
           </View>
 
           <View style={styles.card}>
-            <Text style={styles.eyebrow}>YOUR FAMILY, ONE PLACE</Text>
-            <Text style={styles.heading}>{heading[screen]}</Text>
-            <Text style={styles.description}>
-              {description[screen]}
-            </Text>
+            <AppText variant="caption" color="accentDark" style={styles.eyebrow}>
+              YOUR FAMILY, ONE PLACE
+            </AppText>
 
-            {screen === 'signin' || screen === 'signup' ? (
+            <AppText variant="heading" color="primary" style={styles.heading}>
+              {heading[screen]}
+            </AppText>
+
+            <AppText variant="body" color="textSecondary" style={styles.description}>
+              {description[screen]}
+            </AppText>
+
+            {(screen === 'signin' || screen === 'signup') && (
               <View style={styles.tabs}>
                 <Pressable
                   onPress={() => changeScreen('signin')}
+                  disabled={busy}
                   style={[
                     styles.tab,
                     screen === 'signin' && styles.activeTab,
                   ]}
                 >
-                  <Text
-                    style={[
-                      styles.tabText,
-                      screen === 'signin' && styles.activeTabText,
-                    ]}
+                  <AppText
+                    variant="label"
+                    color={screen === 'signin' ? 'primary' : 'textSecondary'}
                   >
                     Sign In
-                  </Text>
+                  </AppText>
                 </Pressable>
 
                 <Pressable
                   onPress={() => changeScreen('signup')}
+                  disabled={busy}
                   style={[
                     styles.tab,
                     isSignUp && styles.activeTab,
                   ]}
                 >
-                  <Text
-                    style={[
-                      styles.tabText,
-                      isSignUp && styles.activeTabText,
-                    ]}
+                  <AppText
+                    variant="label"
+                    color={isSignUp ? 'primary' : 'textSecondary'}
                   >
                     Sign Up
-                  </Text>
+                  </AppText>
                 </Pressable>
               </View>
-            ) : null}
+            )}
 
             <View style={styles.form}>
-              {screen === 'signup' ? (
-                field('Full name', name, setName, {
-                  autoCapitalize: 'words',
-                })
-              ) : null}
+              {screen === 'signup' && (
+                <AuthInput
+                  label="Full name"
+                  placeholder="Enter your full name"
+                  value={name}
+                  onChangeText={setName}
+                  autoCapitalize="words"
+                  autoComplete="name"
+                  editable={!busy}
+                />
+              )}
 
-              {screen !== 'reset' ? (
-                field('Email address', email, setEmail, {
-                  keyboard: 'email-address',
-                })
-              ) : null}
+              {screen !== 'reset' && (
+                <AuthInput
+                  label="Email address"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChangeText={setEmail}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoComplete="email"
+                  textContentType="emailAddress"
+                  editable={!busy}
+                />
+              )}
 
-              {screen === 'signin' || screen === 'signup' ? (
-                field('Password', password, setPassword, {
-                  secure: true,
-                })
-              ) : null}
+              {(screen === 'signin' || screen === 'signup') && (
+                <AuthInput
+                  label="Password"
+                  placeholder="Enter your password"
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry
+                  autoCapitalize="none"
+                  autoComplete={screen === 'signup' ? 'new-password' : 'current-password'}
+                  textContentType={screen === 'signup' ? 'newPassword' : 'password'}
+                  editable={!busy}
+                />
+              )}
 
-              {screen === 'verify' || screen === 'reset' ? (
-                field('6-digit verification code', otp, (value) =>
-                  setOtp(value.replace(/\D/g, '').slice(0, 6)),
-                  { keyboard: 'number-pad' },
-                )
-              ) : null}
+              {screen === 'signup' && (
+                <AuthInput
+                  label="Confirm password"
+                  placeholder="Enter your password again"
+                  value={signupConfirmPassword}
+                  onChangeText={setSignupConfirmPassword}
+                  secureTextEntry
+                  autoCapitalize="none"
+                  autoComplete="new-password"
+                  textContentType="newPassword"
+                  editable={!busy}
+                />
+              )}
 
-              {screen === 'reset' ? (
+              {(screen === 'verify' || screen === 'reset') && (
+                <AuthInput
+                  label={screen === 'verify' ? 'Verification code' : 'Reset code'}
+                  placeholder="Enter 6-digit code"
+                  value={otp}
+                  onChangeText={(value) =>
+                    setOtp(value.replace(/\D/g, '').slice(0, 6))
+                  }
+                  keyboardType="number-pad"
+                  maxLength={6}
+                  editable={!busy}
+                />
+              )}
+
+              {screen === 'reset' && (
                 <>
-                  {field('New password', newPassword, setNewPassword, {
-                    secure: true,
-                  })}
-                  {field(
-                    'Confirm new password',
-                    confirmPassword,
-                    setConfirmPassword,
-                    { secure: true },
-                  )}
+                  <AuthInput
+                    label="New password"
+                    placeholder="Enter your new password"
+                    value={newPassword}
+                    onChangeText={setNewPassword}
+                    secureTextEntry
+                    autoCapitalize="none"
+                    autoComplete="new-password"
+                    textContentType="newPassword"
+                    editable={!busy}
+                  />
+
+                  <AuthInput
+                    label="Confirm new password"
+                    placeholder="Enter your new password again"
+                    value={confirmPassword}
+                    onChangeText={setConfirmPassword}
+                    secureTextEntry
+                    autoCapitalize="none"
+                    autoComplete="new-password"
+                    textContentType="newPassword"
+                    editable={!busy}
+                  />
                 </>
-              ) : null}
+              )}
 
-              {screen === 'signin'
-                ? actionButton('Sign In', () => void handleSignIn())
-                : null}
+              {screen === 'signin' && (
+                <AppButton
+                  title="Sign In"
+                  onPress={() => void handleSignIn()}
+                  loading={busy}
+                  style={styles.mainButton}
+                />
+              )}
 
-              {screen === 'signup'
-                ? actionButton('Create Account', () => void handleSignUp())
-                : null}
+              {screen === 'signup' && (
+                <AppButton
+                  title="Create Account"
+                  onPress={() => void handleSignUp()}
+                  loading={busy}
+                  style={styles.mainButton}
+                />
+              )}
 
-              {screen === 'verify'
-                ? actionButton('Verify Email', () => void handleVerify())
-                : null}
+              {screen === 'verify' && (
+                <AppButton
+                  title="Verify Email"
+                  onPress={() => void handleVerify()}
+                  loading={busy}
+                  style={styles.mainButton}
+                />
+              )}
 
-              {screen === 'forgot'
-                ? actionButton(
-                    'Send Reset Code',
-                    () => void handleForgotPassword(),
-                  )
-                : null}
+              {screen === 'forgot' && (
+                <AppButton
+                  title="Send Reset Code"
+                  onPress={() => void handleForgotPassword()}
+                  loading={busy}
+                  style={styles.mainButton}
+                />
+              )}
 
-              {screen === 'reset'
-                ? actionButton(
-                    'Reset Password',
-                    () => void handleResetPassword(),
-                  )
-                : null}
+              {screen === 'reset' && (
+                <AppButton
+                  title="Reset Password"
+                  onPress={() => void handleResetPassword()}
+                  loading={busy}
+                  style={styles.mainButton}
+                />
+              )}
             </View>
 
-            {screen === 'signin' ? (
+            {screen === 'signin' && (
               <Pressable
                 onPress={() => changeScreen('forgot')}
                 style={styles.textAction}
+                disabled={busy}
               >
-                <Text style={styles.linkText}>Forgot password?</Text>
+                <AppText variant="label" color="primary">
+                  Forgot password?
+                </AppText>
               </Pressable>
-            ) : null}
+            )}
 
-            {screen === 'verify' ? (
+            {screen === 'verify' && (
               <Pressable
                 onPress={() => void handleResend()}
                 disabled={busy}
                 style={styles.textAction}
               >
-                <Text style={styles.linkText}>Resend verification code</Text>
+                <AppText variant="label" color="primary">
+                  Resend verification code
+                </AppText>
               </Pressable>
-            ) : null}
+            )}
 
-            {screen === 'verify' || screen === 'reset' ? (
+            {(screen === 'verify' || screen === 'reset' || screen === 'forgot') && (
               <Pressable
                 onPress={() => changeScreen('signin')}
                 style={styles.textAction}
+                disabled={busy}
               >
-                <Text style={styles.mutedLink}>Back to Sign In</Text>
+                <AppText variant="label" color="textSecondary">
+                  Back to Sign In
+                </AppText>
               </Pressable>
-            ) : null}
+            )}
 
-            {screen === 'forgot' ? (
-              <Pressable
-                onPress={() => changeScreen('signin')}
-                style={styles.textAction}
-              >
-                <Text style={styles.mutedLink}>Back to Sign In</Text>
-              </Pressable>
-            ) : null}
-
-            {screen === 'reset' ? (
+            {screen === 'reset' && (
               <Pressable
                 onPress={() => void handleForgotPassword()}
                 disabled={busy}
                 style={styles.textAction}
               >
-                <Text style={styles.linkText}>Request another code</Text>
+                <AppText variant="label" color="primary">
+                  Request another code
+                </AppText>
               </Pressable>
-            ) : null}
+            )}
 
             {notice ? (
-              <Text style={styles.notice}>{notice}</Text>
+              <View style={styles.noticeBox}>
+                <AppText
+                  variant="caption"
+                  color="success"
+                  style={styles.messageText}
+                >
+                  {notice}
+                </AppText>
+              </View>
             ) : null}
 
             {error ? (
-              <Text style={styles.error}>{error}</Text>
+              <View style={styles.errorBox}>
+                <AppText
+                  variant="caption"
+                  color="danger"
+                  style={styles.messageText}
+                  accessibilityRole="alert"
+                >
+                  {error}
+                </AppText>
+              </View>
             ) : null}
 
-            {(screen === 'signin' || screen === 'signup') ? (
+            {(screen === 'signin' || screen === 'signup') && (
               <>
                 <View style={styles.divider}>
                   <View style={styles.dividerLine} />
-                  <Text style={styles.dividerText}>OR CONTINUE WITH</Text>
+                  <AppText variant="caption" color="textSecondary" style={styles.dividerText}>
+                    OR CONTINUE WITH
+                  </AppText>
                   <View style={styles.dividerLine} />
                 </View>
 
                 <Pressable
                   onPress={() => void handleGoogleSignIn()}
                   disabled={busy}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    isSignUp ? 'Sign up with Google' : 'Continue with Google'
+                  }
                   style={({ pressed }) => [
                     styles.googleButton,
-                    pressed && styles.pressed,
+                    pressed && !busy && styles.googleButtonPressed,
                     busy && styles.disabled,
                   ]}
                 >
                   {busy ? (
-                    <ActivityIndicator color="#315C45" />
+                    <ActivityIndicator color={colors.primary} />
                   ) : (
                     <>
-                      <Text style={styles.googleLetter}>G</Text>
-                      <Text style={styles.googleButtonText}>
+                      <AppText variant="title" color="primary" style={styles.googleLetter}>
+                        G
+                      </AppText>
+
+                      <AppText variant="label" color="primary">
                         {isSignUp
                           ? 'Sign up with Google'
                           : 'Continue with Google'}
-                      </Text>
+                      </AppText>
                     </>
                   )}
                 </Pressable>
               </>
-            ) : null}
+            )}
           </View>
 
           <View style={styles.bottomSection}>
-            <Text style={styles.bottomText}>
+            <AppText variant="caption" color="textSecondary">
               Made for the little things that matter.
-            </Text>
-            <Text style={styles.versionText}>
+            </AppText>
+
+            <AppText variant="caption" color="textSecondary" style={styles.versionText}>
               BUBILO FAMILY CARE
-            </Text>
+            </AppText>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -499,232 +567,194 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
+  flex: {
+    flex: 1,
+  },
+
   container: {
     flex: 1,
-    backgroundColor: '#F2F5F0',
-    paddingHorizontal: 22,
+    backgroundColor: colors.background,
+    paddingHorizontal: spacing.lg,
   },
+
   loading: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#F2F5F0',
+    backgroundColor: colors.background,
   },
+
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
-    paddingBottom: 12,
+    paddingBottom: spacing.md,
   },
+
   topSection: {
     alignItems: 'center',
-    paddingTop: 20,
-    paddingBottom: 24,
+    paddingTop: spacing.xl,
+    paddingBottom: spacing['2xl'],
+    gap: spacing.xs,
   },
+
   logoMark: {
-    width: 54,
-    height: 54,
-    borderRadius: 18,
-    backgroundColor: '#315C45',
+    width: 56,
+    height: 56,
+    borderRadius: radius.lg,
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 9,
+    marginBottom: spacing.xs,
   },
+
   logoLetter: {
-    color: '#FFFFFF',
     fontSize: 30,
     fontWeight: '800',
   },
+
   brand: {
-    fontSize: 27,
+    fontSize: 28,
     fontWeight: '800',
-    color: '#203D2D',
     letterSpacing: -1,
   },
-  tagline: {
-    fontSize: 13,
-    color: '#7A8A7D',
-    marginTop: 5,
-  },
+
   card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 24,
-    padding: 22,
-    shadowColor: '#203D2D',
+    backgroundColor: colors.surface,
+    borderRadius: radius['2xl'],
+    padding: spacing.xl,
+    borderWidth: 1,
+    borderColor: colors.border,
+    shadowColor: colors.primary,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.06,
     shadowRadius: 20,
     elevation: 3,
   },
+
   eyebrow: {
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1.5,
-    color: '#66846D',
-    marginBottom: 11,
+    marginBottom: spacing.sm,
   },
+
   heading: {
-    fontSize: 26,
-    fontWeight: '800',
+    fontSize: typography.sizes['3xl'],
     letterSpacing: -0.8,
-    color: '#203D2D',
   },
+
   description: {
-    fontSize: 14,
     lineHeight: 21,
-    color: '#849087',
-    marginTop: 9,
-    marginBottom: 22,
+    marginTop: spacing.sm,
+    marginBottom: spacing.xl,
   },
+
   tabs: {
     flexDirection: 'row',
-    backgroundColor: '#F2F5F0',
-    borderRadius: 12,
-    padding: 4,
-    marginBottom: 22,
+    backgroundColor: colors.surfaceSecondary,
+    borderRadius: radius.md,
+    padding: spacing.xs,
+    marginBottom: spacing.xl,
   },
+
   tab: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 12,
-    borderRadius: 9,
+    paddingVertical: spacing.md,
+    borderRadius: radius.sm,
   },
+
   activeTab: {
-    backgroundColor: '#FFFFFF',
-    elevation: 2,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  tabText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#879187',
-  },
-  activeTabText: {
-    color: '#315C45',
-    fontWeight: '700',
-  },
+
   form: {
-    gap: 12,
+    gap: spacing.lg,
   },
-  input: {
-    minHeight: 52,
-    borderWidth: 1,
-    borderColor: '#E4EAE2',
-    borderRadius: 12,
-    paddingHorizontal: 15,
-    color: '#293C30',
-    fontSize: 14,
-    backgroundColor: '#FFFFFF',
+
+  mainButton: {
+    marginTop: spacing.xs,
   },
-  primaryButton: {
-    minHeight: 54,
-    borderRadius: 12,
-    backgroundColor: '#315C45',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 5,
-  },
-  primaryButtonText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  secondaryButton: {
-    minHeight: 50,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#DDE5DC',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  secondaryButtonText: {
-    color: '#315C45',
-    fontWeight: '700',
-  },
+
   textAction: {
     alignItems: 'center',
-    paddingTop: 16,
+    paddingTop: spacing.lg,
   },
-  linkText: {
-    color: '#315C45',
-    fontSize: 13,
-    fontWeight: '700',
+
+  noticeBox: {
+    backgroundColor: colors.accentSurface,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginTop: spacing.lg,
   },
-  mutedLink: {
-    color: '#7D8D80',
-    fontSize: 13,
-    fontWeight: '600',
+
+  errorBox: {
+    backgroundColor: '#FDF0F1',
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginTop: spacing.lg,
   },
-  notice: {
-    color: '#315C45',
-    backgroundColor: '#EFF6EF',
-    borderRadius: 10,
-    padding: 11,
-    marginTop: 14,
-    fontSize: 12,
+
+  messageText: {
     lineHeight: 18,
     textAlign: 'center',
   },
-  error: {
-    color: '#DC2626',
-    marginTop: 14,
-    fontSize: 12,
-    textAlign: 'center',
-    lineHeight: 18,
-  },
+
   divider: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    marginTop: 25,
-    marginBottom: 17,
+    gap: spacing.md,
+    marginTop: spacing['2xl'],
+    marginBottom: spacing.lg,
   },
+
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: '#EDF0EB',
+    backgroundColor: colors.border,
   },
+
   dividerText: {
     fontSize: 9,
     fontWeight: '800',
-    letterSpacing: 1.1,
-    color: '#A0AAA0',
+    letterSpacing: 1,
   },
+
   googleButton: {
     minHeight: 52,
-    borderRadius: 12,
-    backgroundColor: 'transparent',
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: '#D7E0D6',
+    borderColor: colors.border,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 12,
+    gap: spacing.md,
   },
+
+  googleButtonPressed: {
+    backgroundColor: colors.surfaceSecondary,
+  },
+
   googleLetter: {
-    fontSize: 19,
     fontWeight: '800',
-    color: '#4285F4',
   },
-  googleButtonText: {
-    color: '#315C45',
-    fontSize: 14,
-    fontWeight: '700',
+
+  disabled: {
+    opacity: 0.55,
   },
-  pressed: { opacity: 0.75 },
-  disabled: { opacity: 0.55 },
+
   bottomSection: {
     alignItems: 'center',
-    paddingVertical: 22,
-    gap: 7,
+    paddingVertical: spacing['2xl'],
+    gap: spacing.sm,
   },
-  bottomText: {
-    fontSize: 12,
-    color: '#7D8D80',
-  },
+
   versionText: {
     fontSize: 9,
     fontWeight: '800',
     letterSpacing: 1.5,
-    color: '#A2ADA3',
   },
 });

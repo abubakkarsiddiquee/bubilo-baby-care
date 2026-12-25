@@ -1,15 +1,15 @@
 
+import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
-
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/providers/auth-provider';
 import { getTokens } from '@/lib/storage/token-storage';
@@ -131,6 +131,26 @@ export default function HomeScreen() {
     }, [user, loadBabies]),
   );
 
+  const confirmSignOut = () => {
+    Alert.alert(
+      'Sign out?',
+      'Are you sure you want to sign out of Bubilo?',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Sign out',
+          style: 'destructive',
+          onPress: () => {
+            void signOut();
+          },
+        },
+      ],
+    );
+  };
+
   if (isLoading) {
     return (
       <View style={styles.loading}>
@@ -144,28 +164,22 @@ export default function HomeScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView
+      style={styles.container}
+      edges={['top']}
+    >
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
+        {/* Header */}
         <View style={styles.header}>
-          <View>
-            <AppText variant="heading" color="primary">
-              Bubilo
-            </AppText>
-          </View>
-
-          <Pressable
-            style={styles.signOutButton}
-            onPress={() => void signOut()}
-          >
-            <AppText variant="label" color="textSecondary">
-              Sign out
-            </AppText>
-          </Pressable>
+          <AppText variant="heading" color="primary">
+            Bubilo
+          </AppText>
         </View>
 
+        {/* Baby profiles heading */}
         <View style={styles.sectionHeader}>
           <View style={styles.sectionInfo}>
             <AppText variant="title">
@@ -184,9 +198,13 @@ export default function HomeScreen() {
           />
         </View>
 
+        {/* Loading, error and baby profiles */}
         {loadingBabies ? (
           <View style={styles.stateContainer}>
-            <ActivityIndicator size="large" color={colors.primary} />
+            <ActivityIndicator
+              size="large"
+              color={colors.primary}
+            />
 
             <AppText
               color="textSecondary"
@@ -197,7 +215,10 @@ export default function HomeScreen() {
           </View>
         ) : error ? (
           <AppCard style={styles.emptyCard}>
-            <AppText variant="subtitle" style={styles.centerText}>
+            <AppText
+              variant="subtitle"
+              style={styles.centerText}
+            >
               Unable to load profiles
             </AppText>
 
@@ -267,23 +288,33 @@ export default function HomeScreen() {
                         {baby.name}
                       </AppText>
 
-                      <AppText variant="caption" color="textSecondary">
+                      <AppText
+                        variant="caption"
+                        color="textSecondary"
+                      >
                         Born {new Date(baby.dateOfBirth).toLocaleDateString()}
                       </AppText>
 
-                      <AppText variant="caption" color="textSecondary">
+                      <AppText
+                        variant="caption"
+                        color="textSecondary"
+                      >
                         Birth weight: {baby.birthWeight} kg
                       </AppText>
                     </View>
                   </View>
 
+                  {/* Today's feeding summary */}
                   <View style={styles.feedingSummary}>
                     <View style={styles.summaryHeading}>
                       <AppText variant="label">
                         Today's feeding
                       </AppText>
 
-                      <AppText variant="caption" color="textSecondary">
+                      <AppText
+                        variant="caption"
+                        color="textSecondary"
+                      >
                         {today}
                       </AppText>
                     </View>
@@ -298,7 +329,10 @@ export default function HomeScreen() {
                           {summary?.count ?? '—'}
                         </AppText>
 
-                        <AppText variant="caption" color="textSecondary">
+                        <AppText
+                          variant="caption"
+                          color="textSecondary"
+                        >
                           Feedings
                         </AppText>
                       </View>
@@ -314,13 +348,17 @@ export default function HomeScreen() {
                           {summary ? `${summary.totalMl}` : '—'}
                         </AppText>
 
-                        <AppText variant="caption" color="textSecondary">
+                        <AppText
+                          variant="caption"
+                          color="textSecondary"
+                        >
                           Total ml
                         </AppText>
                       </View>
                     </View>
                   </View>
 
+                  {/* Baby actions */}
                   <View style={styles.babyActions}>
                     <AppButton
                       title="View Baby Profile"
@@ -334,7 +372,7 @@ export default function HomeScreen() {
                     />
 
                     <AppButton
-                      title="Open Feeding Tracker  →"
+                      title="Open Feeding Tracker →"
                       variant="primary"
                       onPress={() =>
                         router.push({
@@ -350,6 +388,34 @@ export default function HomeScreen() {
           </View>
         )}
 
+        {/* Account actions */}
+        <View style={styles.accountSection}>
+          <AppText
+            variant="label"
+            color="textSecondary"
+          >
+            ACCOUNT
+          </AppText>
+
+          <Pressable
+            style={({ pressed }) => [
+              styles.signOutButton,
+              pressed && styles.signOutButtonPressed,
+            ]}
+            onPress={confirmSignOut}
+            accessibilityRole="button"
+            accessibilityLabel="Sign out of Bubilo"
+          >
+            <AppText
+              variant="label"
+              color="danger"
+            >
+              Sign out
+            </AppText>
+          </Pressable>
+        </View>
+
+        {/* Footer */}
         <AppText
           variant="caption"
           color="textSecondary"
@@ -370,8 +436,9 @@ const styles = StyleSheet.create({
 
   content: {
     flexGrow: 1,
-    padding: spacing.xl,
+    paddingHorizontal: spacing.xl,
     paddingTop: spacing.lg,
+    paddingBottom: spacing.xl,
   },
 
   loading: {
@@ -382,28 +449,7 @@ const styles = StyleSheet.create({
   },
 
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-
-  signOutButton: {
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-
-  welcome: {
-    marginTop: spacing['4xl'],
-    marginBottom: spacing['3xl'],
-    gap: spacing.sm,
-  },
-
-  welcomeTitle: {
-    marginTop: spacing.xs,
+    marginBottom: spacing.xl,
   },
 
   sectionHeader: {
@@ -514,6 +560,31 @@ const styles = StyleSheet.create({
   babyActions: {
     gap: spacing.md,
     marginTop: spacing.lg,
+  },
+
+  accountSection: {
+    marginTop: spacing['3xl'],
+    paddingTop: spacing.lg,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    gap: spacing.md,
+  },
+
+  signOutButton: {
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.danger,
+    backgroundColor: colors.surface,
+  },
+
+  signOutButtonPressed: {
+    backgroundColor: colors.surfaceSecondary,
+    opacity: 0.8,
   },
 
   footer: {

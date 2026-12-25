@@ -10,6 +10,7 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Redirect, useFocusEffect } from 'expo-router';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
@@ -660,7 +661,6 @@ export default function HistoryTabScreen() {
         feedingCount: feedings.length,
       });
 
-      // Generate the PDF and request Base64 data for Android SAF saving.
       const file = await Print.printToFileAsync({
         html,
         base64: action === 'download' && Platform.OS === 'android',
@@ -704,7 +704,6 @@ export default function HistoryTabScreen() {
           return;
         }
 
-        // Android SAF expects the filename without the file extension.
         const fileNameWithoutExtension =
           `Bubilo-${safeBabyName}-${selectedDate}-${Date.now()}`;
 
@@ -780,7 +779,10 @@ export default function HistoryTabScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView
+      style={styles.container}
+      edges={['top']}
+    >
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -1265,7 +1267,7 @@ export default function HistoryTabScreen() {
           </AppCard>
         )}
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 
